@@ -881,6 +881,67 @@
             }
           ]
         },
+        "speed_bonus": {
+          "anyOf": [
+            {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^([1-9]|1[0-9]|20)$"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "speed_unless": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "heavy_armor",
+                "armor",
+                "armor_or_shield"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hp_per_level": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unarmored_ac": {
+          "anyOf": [
+            {
+              "enum": [
+                "str",
+                "dex",
+                "con",
+                "int",
+                "wis",
+                "cha"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "text": {
           "anyOf": [
             {
@@ -904,6 +965,9 @@
         "raise_max": [
           "raises",
           "raise_by"
+        ],
+        "speed_unless": [
+          "speed_bonus"
         ]
       }
     },

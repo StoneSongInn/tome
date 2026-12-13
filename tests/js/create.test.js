@@ -380,3 +380,17 @@ test("Primal Champion and Body and Mind raise two scores by 4, to at most 25", (
   const up = Create.levelUp({ ...at19, str: 23, con: 25 }, { class: "Barbarian" }, srd).character;
   assert.deepEqual([up.str, up.con], [25, 25]);
 });
+
+test("Draconic Resilience: a hit point per Sorcerer level, made or levelled", () => {
+  const ex = (level) => ({ ...Create.example("Sorcerer", srd, level), ...(level >= 3 ? { subclass: "Draconic Sorcery" } : {}) });
+  const [two, three] = [Create.character(ex(2), srd), Create.character(ex(3), srd)];
+  assert.equal(three.max_hp, two.max_hp + 4 + 2 + 3); // d6 average, Con +2, and 3 for levels 1 to 3
+  const o = Create.levelOptions(two, srd, "Sorcerer");
+  const up = Create.levelUp(two, { class: "Sorcerer", subclass: "Draconic Sorcery", spells: o.spells.from.slice(0, o.spells.count) }, srd);
+  assert.deepEqual(up.problems, []);
+  assert.equal(up.character.max_hp, three.max_hp);
+  const four = Create.levelUp(up.character, { class: "Sorcerer", feat: "Ability Score Improvement", improvements: ["cha", "cha"],
+    ...(() => { const p = Create.levelOptions(up.character, srd, "Sorcerer"); return { cantrips: p.cantrips.from.slice(0, p.cantrips.count), spells: p.spells.from.slice(0, p.spells.count) }; })() }, srd);
+  assert.deepEqual(four.problems, []);
+  assert.equal(four.character.max_hp, three.max_hp + 4 + 2 + 1);
+});

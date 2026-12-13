@@ -29,6 +29,7 @@ const Rules = (() => {
   const opt = (name, type) => ({ name, type, required: false });
   const oneOf = (f, ...values) => ({ ...f, enum: values });
   const between = (f, min, max) => ({ ...f, min, max });
+  const SPEED_UNLESS = ["heavy_armor", "armor", "armor_or_shield"]; // what stops a feature's speed bonus
   const FREE_CAST = ["long", "short"]; // a feat's spell cast once without a slot, regained on this rest
   const FEAT_SPELLS = ["spell_cantrips", "spell_count", "spell_level", "spell_lists", "spell_abilities", "spells_always_prepared", "spell_free_cast"];
 
@@ -82,7 +83,11 @@ const Rules = (() => {
       opt("spellcasting_ability", T.ability), opt("text", T.string)],
     class_feature: [req("class", T.string), opt("subclass", T.string), between(req("level", T.int), 1, 20),
       // Scores the feature raises, by how much, and up to what (Primal Champion: Str and Con by 4, to 25).
-      opt("raises", T.abilities), between(opt("raise_by", T.int), 1, 10), between(opt("raise_max", T.int), 1, 30), opt("text", T.string)],
+      opt("raises", T.abilities), between(opt("raise_by", T.int), 1, 10), between(opt("raise_max", T.int), 1, 30),
+      // Speed in feet by class level, and what stops it (Fast Movement: 10 from level 5, not in Heavy armor).
+      opt("speed_bonus", T.levelCounts), oneOf(opt("speed_unless", T.string), ...SPEED_UNLESS),
+      // Hit points per class level (Draconic Resilience: 1), and an AC of 10 + Dex + this ability without armor.
+      between(opt("hp_per_level", T.int), 1, 10), opt("unarmored_ac", T.ability), opt("text", T.string)],
     species: [oneOf(opt("size", T.string), ...sortedKeys(SIZES)), opt("speed", T.int), opt("darkvision", T.int),
       opt("creature_type", T.string), opt("languages", T.strings),
       // Skills of the player's choice, and a feat of a category (the Human's Skillful and Versatile).
@@ -438,6 +443,7 @@ const Rules = (() => {
     }
     if (kind === "starting_equipment") checkEquipment(r);
     if (kind === "feat") checkFeatSpells(r);
+    if (kind === "class_feature" && "speed_unless" in r.fields && !("speed_bonus" in r.fields)) fail(`class_feature ${quote(r.name)}: speed_unless needs speed_bonus`);
     if (kind === "class_feature" && ["raises", "raise_by", "raise_max"].some((k) => k in r.fields) && !["raises", "raise_by", "raise_max"].every((k) => k in r.fields)) {
       fail(`class_feature ${quote(r.name)}: raises, raise_by and raise_max go together: the scores, by how much, and the most they can be`);
     }
@@ -685,7 +691,7 @@ const Rules = (() => {
       "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants", "primary_abilities",
       "primary_either", "multiclass_armor", "multiclass_weapons", "multiclass_tools", "multiclass_skill_count", "text", "source"],
     subclasses: ["class", "name", "short_name", "caster_progression", "spellcasting_ability", "text", "source"],
-    class_features: ["class", "subclass", "name", "level", "raises", "raise_by", "raise_max", "text", "source"],
+    class_features: ["class", "subclass", "name", "level", "raises", "raise_by", "raise_max", "speed_bonus", "speed_unless", "hp_per_level", "unarmored_ac", "text", "source"],
     spells: ["name", "level", "school", "casting_time", "range", "components", "duration", "concentration", "ritual", "classes",
       "text", "attack", "saves", "damage_types", "conditions", "heals", "scaling", "source"],
     items: ["name", "type", "type_name", "weight", "value_cp", "weapon_category", "damage", "damage_versatile", "damage_type",
@@ -755,7 +761,8 @@ const Rules = (() => {
           caster_progression: code(SUBCLASS_CASTER, "caster_progression"), spellcasting_ability: s("spellcasting_ability") });
         break;
       case "class_feature":
-        Object.assign(out, { class: f.class, subclass: s("subclass"), level: f.level, raises: list("raises"), raise_by: f.raise_by ?? 0, raise_max: f.raise_max ?? 0 });
+        Object.assign(out, { class: f.class, subclass: s("subclass"), level: f.level, raises: list("raises"), raise_by: f.raise_by ?? 0, raise_max: f.raise_max ?? 0,
+          speed_bonus: f.speed_bonus ?? null, speed_unless: s("speed_unless"), hp_per_level: f.hp_per_level ?? 0, unarmored_ac: s("unarmored_ac") });
         break;
       case "spell":
         Object.assign(out, {
@@ -925,7 +932,7 @@ const Rules = (() => {
     for (const v of sorted("species_variants", "name")) put(`species_variants/${v.name}?${new URLSearchParams({ species: v.species })}`, v);
     for (const s of tables.subclasses) put(`subclasses/${s.short_name}?${new URLSearchParams({ class: s.class })}`, s, true);
     const classFeatures = sorted("class_features", "class", "level", ["subclass", true], "name")
-      .map((r) => pick(r, "class", "subclass", "name", "level", "raises", "raise_by", "raise_max", "text"));
+      .map((r) => pick(r, "class", "subclass", "name", "level", "raises", "raise_by", "raise_max", "speed_bonus", "speed_unless", "hp_per_level", "unarmored_ac", "text"));
     const sources = [...(data?.sources || [])].sort(orderBy("title"));
     return { ref, offline: { class_features: classFeatures, refs }, sources };
   }

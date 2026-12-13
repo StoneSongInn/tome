@@ -269,3 +269,12 @@ test("class features that raise scores", () => {
   assert.match(problemsOf(f + '{"kind":"class_feature","name":"Peak","class":"Brawler","level":20,"raises":["str"]}'), /raises, raise_by and raise_max go together/);
   assert.match(problemsOf(f + '{"kind":"class_feature","name":"Peak","class":"Brawler","level":20,"raises":["muscle"],"raise_by":4,"raise_max":25}'), /muscle/);
 });
+
+test("class features that change speed, hit points and AC", () => {
+  const f = '{"kind":"class","name":"Brawler","hit_die":10}\n';
+  const offline = Rules.build(load(f + '{"kind":"class_feature","name":"Stride","class":"Brawler","level":2,"speed_bonus":{"2":10,"9":15},"speed_unless":"armor","hp_per_level":1,"unarmored_ac":"cha"}')).offline;
+  assert.deepEqual(offline.class_features.map((x) => [x.speed_bonus, x.speed_unless, x.hp_per_level, x.unarmored_ac]), [[{ 2: 10, 9: 15 }, "armor", 1, "cha"]]);
+  assert.match(problemsOf(f + '{"kind":"class_feature","name":"Stride","class":"Brawler","level":2,"speed_unless":"armor"}'), /speed_unless needs speed_bonus/);
+  assert.match(problemsOf(f + '{"kind":"class_feature","name":"Stride","class":"Brawler","level":2,"speed_bonus":{"21":10}}'), /"21" is not a level from 1 to 20/);
+  assert.match(problemsOf(f + '{"kind":"class_feature","name":"Stride","class":"Brawler","level":2,"speed_bonus":{"2":10},"speed_unless":"heavy"}'), /"heavy" is not one of heavy_armor, armor, armor_or_shield/);
+});
