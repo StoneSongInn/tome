@@ -1409,8 +1409,14 @@ function originChecks() {
         : early ? "Increases beyond your background normally come from feats taken at level 4 or later (Ability Score Improvement, or a feat that raises a score)."
           : "From feats or Ability Score Improvements. Each must still respect the feat's limits (usually a maximum of 20)."]);
   }
+  // An Epic Boon feat raises a score to at most 30.
+  const boon = state.features.find((f) => refFeats.get(lc(f.name))?.category === "Epic Boon");
+  const most = boon ? 30 : 20;
   for (const a of ABILITIES) {
-    if ((state[a] || 0) > 20) out.push([false, `${ABILITY_NAMES[a]} ${state[a]} is above 20`, "Scores normally can't exceed 20 unless a feature (such as an Epic Boon) says otherwise."]);
+    if ((state[a] || 0) > most) {
+      out.push([false, `${ABILITY_NAMES[a]} ${state[a]} is above ${most}`, boon ? "Even with an Epic Boon, a score can't exceed 30."
+        : "Scores normally can't exceed 20 unless a feature (such as an Epic Boon) says otherwise."]);
+    }
   }
   return out;
 }

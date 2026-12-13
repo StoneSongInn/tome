@@ -64,7 +64,12 @@ const Rules = (() => {
       oneOf(opt("caster_progression", T.string), ...CASTER), opt("subclass_title", T.string),
       oneOf(opt("armor_training", T.strings), "light", "medium", "heavy", "shield"),
       opt("weapon_proficiencies", T.strings), opt("tool_proficiencies", T.strings),
-      between(opt("skill_count", T.int), 1, 18), opt("skill_options", T.strings), opt("text", T.string)],
+      between(opt("skill_count", T.int), 1, 18), opt("skill_options", T.strings),
+      // Multiclassing: the score of 13 a new class needs, and the
+      // proficiencies it gives a character who already has a class.
+      opt("primary_abilities", T.abilities), opt("primary_either", T.bool),
+      oneOf(opt("multiclass_armor", T.strings), "light", "medium", "heavy", "shield"), opt("multiclass_weapons", T.strings),
+      opt("multiclass_tools", T.strings), between(opt("multiclass_skill_count", T.int), 1, 18), opt("text", T.string)],
     // One row of a class's table. Each value holds from this level until a
     // later level changes it; feat is granted at this level only.
     class_level: [req("class", T.string), between(req("level", T.int), 1, 20),
@@ -648,7 +653,8 @@ const Rules = (() => {
     feats: ["name", "category", "repeatable", "prerequisite", "ability_text", "text", "source"],
     optional_features: ["name", "kind", "prerequisite", "text", "source"],
     classes: ["name", "hit_die", "saves", "spellcasting_ability", "caster_progression", "subclass_title", "armor", "weapons",
-      "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants", "text", "source"],
+      "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants", "primary_abilities",
+      "primary_either", "multiclass_armor", "multiclass_weapons", "multiclass_tools", "multiclass_skill_count", "text", "source"],
     subclasses: ["class", "name", "short_name", "caster_progression", "spellcasting_ability", "text", "source"],
     class_features: ["class", "subclass", "name", "level", "text", "source"],
     spells: ["name", "level", "school", "casting_time", "range", "components", "duration", "concentration", "ritual", "classes",
@@ -707,7 +713,9 @@ const Rules = (() => {
           skill_choices: f.skill_choices ? { choose: { count: f.skill_choices.count, from: f.skill_choices.from ?? skills } } : null,
           spell_slots: f.spell_slots ? trimSlots(f.spell_slots) : null,
           prepared_spells: s("prepared_spells"), cantrips: s("cantrips"), weapon_masteries: s("weapon_masteries"),
-          feat_grants: s("feat_grants"),
+          feat_grants: s("feat_grants"), primary_abilities: list("primary_abilities"), primary_either: f.primary_either === true,
+          multiclass_armor: list("multiclass_armor"), multiclass_weapons: list("multiclass_weapons"), multiclass_tools: list("multiclass_tools"),
+          multiclass_skill_count: f.multiclass_skill_count ?? 0,
         });
         break;
       case "subclass":
@@ -849,7 +857,8 @@ const Rules = (() => {
       })),
       classes: sorted("classes", "name").map((c) => ({
         ...pick(c, "name", "hit_die", "saves", "spellcasting_ability", "caster_progression", "subclass_title", "armor",
-          "weapons", "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants"),
+          "weapons", "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants",
+          "primary_abilities", "primary_either", "multiclass_armor", "multiclass_weapons", "multiclass_tools", "multiclass_skill_count"),
         subclasses: sorted("subclasses", "name").filter((s) => s.class === c.name)
           .map((s) => pick(s, "name", "short_name", "caster_progression", "spellcasting_ability")),
       })),
