@@ -18,7 +18,7 @@ FIGHTER = {
 
 @pytest.fixture(scope="session")
 def made():
-    """Characters to level up: a Fighter 1 and 3, a Wizard 4, a Fighter 20."""
+    """Characters to level up: a Fighter 1 and 3, a Wizard 4, a Fighter 20, a Barbarian 19 and 20."""
     script = f"""
       const R = require('./web/static/rules.js'), C = require('./web/static/create.js'), fs = require('fs');
       const built = R.build(R.load([{{ name: 'srd-5.2.1.jsonl', data: fs.readFileSync({json.dumps(str(RULES))}) }}]));
@@ -28,6 +28,8 @@ def made():
         fighter3: C.character({{ ...f, level: 3, subclass: 'Champion' }}, built, {{ id: 'lu-f3' }}),
         wizard4: C.character(C.example('Wizard', built, 4), built, {{ id: 'lu-w4' }}),
         fighter20: C.character(C.example('Fighter', built, 20), built, {{ id: 'lu-f20' }}),
+        barbarian19: C.character(C.example('Barbarian', built, 19), built, {{ id: 'lu-b19' }}),
+        barbarian20: C.character(C.example('Barbarian', built, 20), built, {{ id: 'lu-b20' }}),
       }}));
     """
     return json.loads(subprocess.run(["node", "-e", script], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
@@ -129,3 +131,28 @@ def test_the_dialog_fits_a_phone(browser, blank, rules_data, tmp_path, made, err
     page.wait_for_selector("#levelup-dialog[open]")
     assert page.evaluate("document.querySelector('#levelup-dialog').scrollWidth <= window.innerWidth")
     ctx.close()
+
+
+def test_primal_champion_raises_strength_and_constitution(page, blank, rules_data, tmp_path, made):
+    before = made["barbarian19"]
+    open_char(page, blank, rules_data, tmp_path, before)
+    page.click("#btn-level-up")
+    page.wait_for_selector("#levelup-dialog[open]")
+    hp = page.locator("#levelup-dialog input[name='lu-hp'][value='fixed']")
+    if hp.count():
+        hp.check()
+    assert f"Primal Champion: STR {before['str']} → 25, CON {before['con']} → {before['con'] + 4}" in text(page, "#levelup-dialog .lu-changes")
+    page.click("#lu-apply")
+    page.wait_for_selector("#levelup-dialog", state="hidden")
+    assert [page.evaluate("state.str"), page.evaluate("state.con")] == [25, before["con"] + 4]
+    assert not [c for c in page.evaluate("originChecks()") if not c[0] and "is above" in c[1]]
+
+
+def test_a_made_barbarian_20_has_no_score_warning(page, blank, rules_data, tmp_path, made):
+    open_char(page, blank, rules_data, tmp_path, made["barbarian20"])
+    assert page.evaluate("[state.str, state.con]") == [25, made["barbarian20"]["con"]]
+    assert not [c for c in page.evaluate("originChecks()") if not c[0] and "is above" in c[1]]
+    assert any("Primal Champion (Barbarian 20) raises it by 4, to at most 25." in (n or "") for n in page.evaluate("abilityCalc('str').notes"))
+    # Above the feature's maximum (without the level 19 Epic Boon, which allows 30), the warning names it.
+    page.evaluate("state.features = state.features.filter((f) => refFeats.get(f.name.toLowerCase())?.category !== 'Epic Boon'); state.str = 26")
+    assert any(c[1] == "Strength 26 is above 25" and "Primal Champion" in c[2] for c in page.evaluate("originChecks()"))

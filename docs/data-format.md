@@ -123,7 +123,18 @@ A value holds from its level until a later level changes it, so only the levels 
 | `class` | string | |
 | `subclass` | string, optional | The subclass's `short_name`. Leave it out for features of the class itself. |
 | `level` | integer | 1–20. |
+| `raises` | string[], optional | Ability scores the feature raises: `str`, `dex`, `con`, `int`, `wis`, `cha`. |
+| `raise_by` | integer, optional | How much each goes up, 1–10. |
+| `raise_max` | integer, optional | The most the feature can raise them to, 1–30. A score already at or above it stays. |
 | `text` | string | |
+
+`raises`, `raise_by` and `raise_max` go together. The SRD's Primal Champion, for instance:
+
+```json
+{"kind":"class_feature","name":"Primal Champion","class":"Barbarian","level":20,"raises":["str","con"],"raise_by":4,"raise_max":25}
+```
+
+Character creation and levelling up apply them at the feature's level, and the sheet's score check allows the higher maximum.
 
 The same feature name can appear at several levels. A class's subclass feature ("Paladin Subclass" at level 3) is an ordinary `class_feature`.
 

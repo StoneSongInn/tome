@@ -261,3 +261,11 @@ test("species that give a skill and a feat of the player's choice", () => {
   assert.match(problemsOf('{"kind":"species","name":"A","feat_category":"orgin"}'), /"orgin" is not one of origin, general, fighting_style, epic_boon \(did you mean "origin"\?\)/);
   assert.match(problemsOf('{"kind":"species","name":"A","skill_count":0}'), /skill_count/);
 });
+
+test("class features that raise scores", () => {
+  const f = '{"kind":"class","name":"Brawler","hit_die":10}\n';
+  const offline = Rules.build(load(f + '{"kind":"class_feature","name":"Peak","class":"Brawler","level":20,"raises":["str","con"],"raise_by":4,"raise_max":25}')).offline;
+  assert.deepEqual(offline.class_features.map((x) => [x.raises, x.raise_by, x.raise_max]), [[["str", "con"], 4, 25]]);
+  assert.match(problemsOf(f + '{"kind":"class_feature","name":"Peak","class":"Brawler","level":20,"raises":["str"]}'), /raises, raise_by and raise_max go together/);
+  assert.match(problemsOf(f + '{"kind":"class_feature","name":"Peak","class":"Brawler","level":20,"raises":["muscle"],"raise_by":4,"raise_max":25}'), /muscle/);
+});
