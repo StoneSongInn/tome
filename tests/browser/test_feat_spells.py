@@ -15,8 +15,13 @@ def sage_fighter():
       const R = require('./web/static/rules.js'), C = require('./web/static/create.js'), fs = require('fs');
       const built = R.build(R.load([{{ name: 'srd-5.2.1.jsonl', data: fs.readFileSync({json.dumps(str(RULES))}) }}]));
       // The first background is the Acolyte, whose option A has a Holy Symbol to pick; the Sage's has none.
-      const ch = {{ ...C.example('Fighter', built), background: 'Sage', name: 'Ink Quill', equipment_picks: [] }};
-      process.stdout.write(JSON.stringify(C.character(ch, built, {{ id: 'ink' }})));
+      const ch = {{ ...C.example('Fighter', built), background: 'Sage', name: 'Ink Quill', equipment_picks: [],
+        feat_ability: 'int', feat_cantrips: ['Light', 'Fire Bolt'], feat_spells: ['Magic Missile'] }};
+      const c = C.character(ch, built, {{ id: 'ink' }});
+      // As if the feat's spells weren't chosen yet: these tests choose them on the sheet.
+      c.spells = c.spells.filter(s => s.class !== 'Magic Initiate (Wizard)');
+      delete c.features[0].spell_ability;
+      process.stdout.write(JSON.stringify(c));
     """
     return json.loads(subprocess.run(["node", "-e", script], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
 

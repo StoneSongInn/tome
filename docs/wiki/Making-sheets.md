@@ -10,7 +10,7 @@ node scripts/make-sheet.js party/*.json --rules tests/data/srd-5.2.1.jsonl --rul
 ```
 
 - **Choices:** a `.json` file holds one character, and a `.jsonl` file one per line. The keys are those in [Character creation](Character-creation.md#choices).
-- **`--example CLASS`:** prints choices for that class that pass the checks: the first background and species, the standard array, option A of the equipment. Edit them from there.
+- **`--example CLASS`:** prints choices for that class that pass the checks: the first background and species, the standard array, option A of the equipment, and the first of the origin feat's spells when it grants some. Edit them from there.
 - **`--level N`:** with `--example`, a character of that level (1 to 20): the first subclass, Ability Score Improvements to the class's best abilities, and the spells of that level.
 - **`--rules FILE`:** the rules data the characters use, given as often as needed. Each sheet keeps a copy, as a saved sheet does.
 - **`-o DIR`:** where the sheets go; the current folder by default. Each is named as Save names it (`warden-of-the-road.html`).
