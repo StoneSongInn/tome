@@ -182,3 +182,100 @@ test("level problems say what to choose", () => {
   assert.match(p({ hp_method: "average" }), /hp_method: fixed or rolled/);
   assert.match(p({ hp_rolls: [3] }), /hp_rolls: give them only with "hp_method": "rolled"/);
 });
+
+// ---------------------------------------------------------------- levelling up
+const fighter3 = () => Create.character({ ...FIGHTER, level: 3, subclass: "Champion" }, srd);
+const up = (c, choices) => Create.levelUp(c, choices, srd);
+
+test("level up: Fighter 3 to 4 with Ability Score Improvement", () => {
+  const before = fighter3();
+  const r = up(before, { class: "Fighter", feat: "Ability Score Improvement", improvements: ["str", "con"], masteries: ["Spear"] });
+  assert.deepEqual(r.problems, []);
+  const c = r.character;
+  assert.deepEqual(c.classes, [{ class: "Fighter", subclass: "Champion", level: 4 }]);
+  assert.deepEqual([c.str, c.con], [18, 16]); // 17 +1, 15 +1: Con modifier +2 -> +3
+  assert.equal(c.max_hp, before.max_hp + 6 + 3 + 3); // fixed 6 + Con 3, and +1 for each of the 3 earlier levels
+  assert.equal(c.current_hp, before.current_hp + 12);
+  assert.equal(c.xp, 2700);
+  assert.ok(!c.features.some((f) => f.name === "Ability Score Improvement"));
+  assert.ok(c.proficiencies.some((p) => p.kind === "mastery" && p.name === "Spear"));
+  assert.match(r.changes.join("\n"), /Fighter 4 \(character level 4\)[\s\S]*Hit points \+12[\s\S]*STR 17 → 18, CON 15 → 16/);
+  assert.equal(before.classes[0].level, 3); // the character given is unchanged
+});
+
+test("level up: a Wizard gains a spell level, prepared spells and a cantrip", () => {
+  const wiz = Create.character(Create.example("Wizard", srd, 3), srd);
+  const opts = Create.levelOptions(wiz, srd, "Wizard");
+  assert.equal(opts.level, 4);
+  assert.equal(opts.feat.categoryName, "General");
+  assert.equal(opts.cantrips.count, 1);
+  const wiz4 = up(wiz, { class: "Wizard", feat: "Ability Score Improvement", improvements: ["int", "int"],
+    cantrips: opts.cantrips.from.slice(0, 1), spells: opts.spells.from.slice(0, opts.spells.count) }).character;
+  const o5 = Create.levelOptions(wiz4, srd, "Wizard");
+  assert.equal(o5.spells.maxSpell, 3);
+  assert.ok(o5.spells.from.some((n) => srd.ref.spells.find((s) => s.name === n).level === 3));
+  assert.ok(!o5.spells.from.some((n) => wiz4.spells.some((s) => s.name === n))); // only spells not known yet
+  const r = up(wiz4, { class: "Wizard", spells: o5.spells.from.slice(-o5.spells.count) });
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.character.spells.filter((s) => s.prepared).length, Create.options(srd).spells("Wizard", 5).prepared);
+});
+
+test("level up: multiclassing into Rogue", () => {
+  const weak = Create.character({ ...FIGHTER, dex: 12, wis: 13 }, srd);
+  assert.match(up(weak, { class: "Rogue" }).problems.join("\n"), /class: multiclassing needs DEX 13 or higher for Rogue/);
+  const before = Create.character(FIGHTER, srd);
+  const opts = Create.levelOptions(before, srd, "Rogue");
+  assert.equal(opts.isNew, true);
+  assert.deepEqual(opts.prerequisites.map((p) => [p.class, p.ok]), [["Fighter", true], ["Rogue", true]]);
+  assert.match(up(before, { class: "Rogue" }).problems.join("\n"), /skill: choose 1 Rogue skill; you chose 0/);
+  const r = up(before, { class: "Rogue", skill: ["Stealth"], hp_method: "rolled", hp_roll: 8 });
+  assert.deepEqual(r.problems, []);
+  const c = r.character;
+  assert.deepEqual(c.classes.map((x) => [x.class, x.level]), [["Fighter", 1], ["Rogue", 1]]);
+  assert.equal(c.max_hp, before.max_hp + 8 + 2);
+  assert.ok(c.proficiencies.some((p) => p.kind === "tool" && p.name === "Thieves' Tools"));
+  assert.ok(c.skills.some((s) => s.skill === "Stealth"));
+  assert.match(r.changes.join("\n"), /Rogue 1: a new class[\s\S]*Training: Thieves' Tools/);
+});
+
+test("level up problems say what to choose", () => {
+  const p = (c, choices) => up(c, choices).problems.join("\n");
+  const f2 = Create.character({ ...FIGHTER, level: 2 }, srd);
+  assert.match(p(f2, { class: "Fighter" }), /subclass: Fighter 3 gains its Fighter Subclass: choose one \(Champion\)/);
+  assert.match(p(fighter3(), { class: "Fighter", feat: "Archery" }), /feat: "Archery" isn't a General feat/);
+  assert.match(p(fighter3(), { class: "Fighter", feat: "Ability Score Improvement", improvements: ["str"], masteries: ["Spear"] }), /improvements: Ability Score Improvement gives 2 increases of 1 \(name an ability twice for \+2\), from str, dex, con, int, wis, cha: list 2; you listed 1/);
+  assert.match(p(Create.character(FIGHTER, srd), { class: "Fighter", feat: "Alert" }), /feat: Fighter 2 grants no feat/);
+  assert.match(p(Create.character(FIGHTER, srd), { class: "Fighter", hp_method: "rolled", hp_roll: 11 }), /hp_roll: a d10 rolls 1 to 10, not 11/);
+  assert.match(p(Create.character(Create.example("Fighter", srd, 20), srd), { class: "Fighter" }), /already level 20/);
+  assert.match(p(Create.character(FIGHTER, srd), { class: "Figther" }), /did you mean "Fighter"/);
+});
+
+test("levelling up one level at a time matches making the character at that level", () => {
+  for (const cls of ["Fighter", "Wizard", "Warlock", "Paladin"]) {
+    const target = Create.example(cls, srd, 12);
+    let c = Create.character({ ...target, level: 1, subclass: undefined, feats: target.feats.slice(0, cls === "Fighter" ? 1 : 0),
+      improvements: [], cantrips: Create.example(cls, srd, 1).cantrips, spells: Create.example(cls, srd, 1).spells,
+      masteries: Create.example(cls, srd, 1).masteries }, srd);
+    let fi = cls === "Fighter" ? 1 : 0, ii = 0;
+    for (let level = 2; level <= 12; level++) {
+      const o = Create.levelOptions(c, srd, cls);
+      const choices = { class: cls };
+      if (o.subclasses.length) choices.subclass = target.subclass;
+      if (o.feat) {
+        choices.feat = target.feats[fi++];
+        const n = Create.options(srd).increases(choices.feat).count;
+        choices.improvements = target.improvements.slice(ii, ii + n);
+        ii += n;
+      }
+      for (const k of ["cantrips", "spells", "masteries"]) if (o[k].count) choices[k] = o[k].from.slice(0, o[k].count);
+      const r = up(c, choices);
+      assert.deepEqual(r.problems, [], `${cls} ${level}`);
+      c = r.character;
+    }
+    const made = Create.character(target, srd);
+    for (const k of ["max_hp", "xp", "str", "dex", "con", "int", "wis", "cha"]) assert.equal(c[k], made[k], `${cls} ${k}`);
+    assert.deepEqual(c.classes, made.classes);
+    for (const prepared of [true, false]) assert.equal(c.spells.filter((s) => s.prepared === prepared).length, made.spells.filter((s) => s.prepared === prepared).length, cls);
+    assert.equal(c.proficiencies.filter((p) => p.kind === "mastery").length, made.proficiencies.filter((p) => p.kind === "mastery").length, cls);
+  }
+});
