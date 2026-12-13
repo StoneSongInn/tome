@@ -3115,19 +3115,8 @@ const sheetFilename = (name) => `${lc(name).replace(/[^a-z0-9]+/g, "-").replace(
 const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 // This page with the character, its rules data and its history embedded:
-// what Save writes. JSON escapes "<", so nothing in it can close the
-// <script> it sits in.
-function standalonePage(history = HISTORY) {
-  const embed = (page, id, value) => {
-    const json = JSON.stringify(value ?? null).replace(/</g, "\\u003c");
-    // "</" + "script>": written whole, it would end this script once inlined.
-    return page.replace(new RegExp(`(<script id="${id}" type="application/json">)[\\s\\S]*?(${"</" + "script>"})`), (_, open, close) => open + json + close);
-  };
-  let page = embed(PRISTINE, "character-data", state);
-  page = embed(page, "rules-data", RULES);
-  page = embed(page, "history-data", History.toFile(history));
-  return page.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHTML(state.name || "Character")} — Tome</title>`);
-}
+// what Save writes (sheetfile.js).
+const standalonePage = (history = HISTORY) => SheetFile.page(PRISTINE, { character: state, rules: RULES, history });
 
 // Browsers without file access (Firefox, Safari): download a new copy.
 function saveStandalone(history = nextHistory()) {
