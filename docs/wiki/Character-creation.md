@@ -98,6 +98,7 @@ The same Fighter at level 5, with two levels of Rogue (character level 7):
 - **Proficiencies:** saving throws, armor, weapons and tools from the first class; the multiclass armor, weapons and tools of later classes; skills, tools and the origin feat from the background; languages; weapon masteries.
 - **Feats:** each one on the Features page, except Ability Score Improvement, which shows only in the scores.
 - **Species:** size and speed. Darkvision and traits come from the rules data on the sheet.
+- **Limited uses:** the Resources page starts with the uses the class features and feats give, full: Second Wind, Rage, Bardic Inspiration, a feat's free cast and the like. A species trait's uses (Breath Weapon) are offered on the Resources page, to add with one click.
 - **Equipment:** the items and gold of the options chosen. Armor and a shield the class is trained in are worn (one suit of armor), and weapons are equipped, ready on the Combat page.
 - **Spells:** each class's cantrips and prepared spells; and the origin feat's, with the feat as their source and its spell always prepared when the feat says so. On the sheet the feat gets its own block with its ability, save DC and attack: see [Spells](Spells.md#spells-from-feats).
 

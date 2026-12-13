@@ -145,6 +145,45 @@ const Create = (() => {
     return out;
   }
 
+  // The limited uses a character's class features and feats give, as the
+  // sheet's Resources page tracks them: [{name, max, reset}]. Species traits
+  // have no records, so the sheet offers those itself.
+  const stepAt = (byLevel, level) => Object.entries(byLevel || {}).filter(([l]) => Number(l) <= level).sort((a, b) => a[0] - b[0]).at(-1)?.[1] || 0;
+  function expectedUses(ix, ch) {
+    const out = [];
+    const total = (ch.classes || []).reduce((n, x) => n + (Number(x.level) || 0), 0);
+    const pb = 2 + Math.floor((Math.max(1, total) - 1) / 4);
+    const add = (f, level) => {
+      if (!f?.uses_reset) return;
+      const max = f.uses ? stepAt(f.uses, level) : f.uses_ability ? Math.max(1, mod(Number(ch[f.uses_ability]) || 10))
+        : f.uses_proficiency ? pb : (f.uses_per_level || 0) * level;
+      const name = f.uses_name || f.name;
+      if (max && !out.some((u) => same(u.name, name))) out.push({ name, max, reset: f.uses_short_from && level >= f.uses_short_from ? "short" : f.uses_reset });
+    };
+    const classes = (ch.classes || []).map((x) => ({ class: x.class, level: Number(x.level) || 0, subclass: x.subclass || "" }));
+    const seen = new Set();
+    for (const f of reachedFeatures(ix, classes)) {
+      const k = lc(`${f.class}/${f.name}`);
+      if (!f.uses_reset || seen.has(k)) continue;
+      seen.add(k);
+      add(f, classes.find((x) => same(x.class, f.class)).level);
+    }
+    const featNames = (ix.ref.feats || []).map((f) => f.name);
+    for (const feature of ch.features || []) {
+      const fc = R.featChoice(feature.name, featNames);
+      const feat = fc && ix.feat(fc.feat);
+      if (!feat) continue;
+      add(feat, total);
+      // A feat's free casts: each of its leveled spells once per rest.
+      if (feat.spell_free_cast) {
+        for (const s of (ch.spells || []).filter((x) => x.class === feature.name && (ix.spell(x.name)?.level || 0) > 0)) {
+          if (!out.some((u) => same(u.name, `Free ${s.name}`))) out.push({ name: `Free ${s.name}`, max: 1, reset: feat.spell_free_cast });
+        }
+      }
+    }
+    return out;
+  }
+
   // The ability increases a feat gives, from its ability_increase text:
   // "+1 to 1 of Str/Dex" is one, "+2 to 1 of …, +1 to 2 of …" (Ability
   // Score Improvement) two, each +1 to one of the abilities named.
@@ -688,6 +727,7 @@ const Create = (() => {
       if (it.equipped && (t === "LA" || t === "MA" || t === "HA")) { if (worn) it.equipped = false; worn = true; }
     }
     for (const k of TEXT) if (c[k]) character[k] = c[k];
+    character.resources = expectedUses(ix, character).map((u) => ({ name: u.name, max: u.max, used: 0, reset: u.reset }));
     return { problems: [], character };
   }
 
@@ -927,6 +967,22 @@ const Create = (() => {
     for (const n of spells) next.spells.push({ name: n, class: className, prepared: true, always_prepared: false, notes: "" });
     if (cantrips.length) changes.push(`Cantrips: ${cantrips.join(", ")}`);
     if (spells.length) changes.push(`Spells: ${spells.join(", ")}`);
+    // Limited uses: new ones, and maximums and recharges that change. Uses
+    // already spent stay spent; uses the rules don't know are left alone.
+    const RESET_WORDS = { long: "back on a long rest", short: "back on a short rest", "short-one": "one back on a short rest" };
+    next.resources = (next.resources || []).map((r) => ({ ...r }));
+    for (const u of expectedUses(ix, next)) {
+      const r = next.resources.find((x) => same(x.name, u.name));
+      if (!r) {
+        next.resources.push({ name: u.name, max: u.max, used: 0, reset: u.reset });
+        changes.push(`New use: ${u.name} (${u.max}, ${RESET_WORDS[u.reset]})`);
+        continue;
+      }
+      const what = [];
+      if (r.max !== u.max) { what.push(`${r.max} → ${u.max}`); r.max = u.max; r.used = Math.min(Number(r.used) || 0, u.max); }
+      if (r.reset !== u.reset) { what.push(RESET_WORDS[u.reset]); r.reset = u.reset; }
+      if (what.length) changes.push(`${u.name}: ${what.join(", ")}`);
+    }
     return { problems: [], character: next, changes };
   }
 

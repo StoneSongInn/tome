@@ -405,3 +405,36 @@ test("a Warlock's spell levels follow its pact slots", () => {
   const bare = { ...srd, ref: { ...srd.ref, classes: srd.ref.classes.map((c) => (c.name === "Warlock" ? { ...c, spell_slots: undefined } : c)) } };
   assert.equal(Create.levelOptions(Create.character(Create.example("Warlock", bare, 8), bare), bare, "Warlock").spells.maxSpell, 5);
 });
+
+// ---------------------------------------------------------------- limited uses
+test("a made character starts with its limited uses, full", () => {
+  const fighter2 = Create.character({ ...FIGHTER, level: 2 }, srd);
+  assert.deepEqual(fighter2.resources, [
+    { name: "Second Wind", max: 2, used: 0, reset: "short-one" }, { name: "Action Surge", max: 1, used: 0, reset: "short" }]);
+  const bard = Create.character(Create.example("Bard", srd, 5), srd);
+  const bi = bard.resources.find((r) => r.name === "Bardic Inspiration");
+  assert.deepEqual([bi.max, bi.reset], [Math.max(1, Math.floor((bard.cha - 10) / 2)), "short"]);
+  // A feat's free cast: the Acolyte's Magic Initiate spell.
+  const ex = Create.character(Create.example("Fighter", srd), srd);
+  assert.ok(ex.resources.some((r) => r.name === `Free ${ex.spells.find((s) => s.class === "Magic Initiate (Cleric)" && s.prepared).name}`));
+});
+
+test("level up raises limited uses, adds new ones and keeps what's spent", () => {
+  const fighter1 = Create.character(FIGHTER, srd);
+  const up = Create.levelUp(fighter1, { class: "Fighter" }, srd);
+  assert.ok(up.changes.includes("New use: Action Surge (1, back on a short rest)"), up.changes.join("; "));
+  assert.deepEqual(up.character.resources.map((r) => r.name), ["Second Wind", "Action Surge"]);
+  const barbarian = Create.character(Create.example("Barbarian", srd, 2), srd);
+  barbarian.resources.find((r) => r.name === "Rage").used = 1;
+  barbarian.resources.push({ name: "Lucky charm", max: 1, used: 1, reset: "long" }); // the player's own
+  const three = Create.levelUp(barbarian, { class: "Barbarian", subclass: "Path of the Berserker" }, srd);
+  assert.deepEqual(three.problems, []);
+  assert.ok(three.changes.includes("Rage: 2 → 3"));
+  assert.deepEqual(three.character.resources.find((r) => r.name === "Rage"), { name: "Rage", max: 3, used: 1, reset: "short-one" });
+  assert.deepEqual(three.character.resources.find((r) => r.name === "Lucky charm"), { name: "Lucky charm", max: 1, used: 1, reset: "long" });
+  assert.equal(barbarian.resources.find((r) => r.name === "Rage").max, 2); // the character passed in is unchanged
+  const bard = Create.character(Create.example("Bard", srd, 4), srd);
+  const o = Create.levelOptions(bard, srd, "Bard");
+  const five = Create.levelUp(bard, { class: "Bard", cantrips: o.cantrips.from.slice(0, o.cantrips.count), spells: o.spells.from.slice(0, o.spells.count) }, srd);
+  assert.ok(five.changes.includes("Bardic Inspiration: back on a short rest"));
+});
