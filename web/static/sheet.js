@@ -139,6 +139,16 @@ let dirty = false;
 let saving = false;
 let classFeatures = [];   // this character's class and subclass features
 
+// Class features the character has reached, with the level of their class.
+function reachedFeatures() {
+  return classFeatures.map((f) => ({ ...f, classLevel: Number(state.classes.find((c) => c.class === f.class)?.level) || 0 })).filter((f) => f.classLevel >= f.level);
+}
+// Those that raise scores (Primal Champion).
+const scoreFeatures = () => reachedFeatures().filter((f) => f.raises?.length);
+// A speed_bonus ({level: feet}) at a class level: the last step reached.
+const speedBonusAt = (bonus, level) => Object.entries(bonus || {}).filter(([l]) => Number(l) <= level).sort((a, b) => a[0] - b[0]).at(-1)?.[1] || 0;
+const SPEED_UNLESS = { heavy_armor: "Heavy armor", armor: "armor", armor_or_shield: "armor or a Shield" };
+
 // ---------------------------------------------------------------- helpers
 
 function h(tag, props = {}, ...children) {
@@ -372,10 +382,11 @@ function abilityCalc(a) {
     rows: [
       ...(originsTracked() ? [["Base score", origin(a).base],
         [`Background${state.background ? ` (${state.background})` : ""}`, signed(origin(a).background)],
-        ...(otherIncrease(a) ? [["Other (feats, ASIs)", signed(otherIncrease(a))]] : [])] : []),
+        ...(otherIncrease(a) ? [[scoreFeatures().some((f) => f.raises.includes(a)) ? "Other (feats, ASIs, class features)" : "Other (feats, ASIs)", signed(otherIncrease(a))]] : [])] : []),
       ["Score", score], [`(${score} − 10) ÷ 2`, String((score - 10) / 2).replace("-", "−")]],
     total: signed(mod(score)),
-    notes: ["Used for checks, saving throws and attacks with this ability.", originsTracked() ? null : "Track base scores on this page to see where the score comes from."],
+    notes: ["Used for checks, saving throws and attacks with this ability.", originsTracked() ? null : "Track base scores on this page to see where the score comes from.",
+      ...scoreFeatures().filter((f) => f.raises.includes(a)).map((f) => `${f.name} (${f.class} ${f.level}) raises it by ${f.raise_by}, to at most ${f.raise_max}.`)],
   };
 }
 
@@ -477,6 +488,10 @@ function hpCalc() {
   });
   if (levels) { rows.push([`Constitution ${signed(con)} × ${levels} levels`, signed(con * levels)]); total += con * levels; }
   if (lc(state.species) === "dwarf" && levels) { rows.push([`Dwarven Toughness: +1 × ${levels} levels`, `+${levels}`]); total += levels; }
+  for (const f of reachedFeatures().filter((x) => x.hp_per_level)) {
+    rows.push([`${f.name}: +${f.hp_per_level} × ${f.classLevel} ${f.class} levels`, `+${f.hp_per_level * f.classLevel}`]);
+    total += f.hp_per_level * f.classLevel;
+  }
   const notes = [];
   if (!levels) notes.push("Add a class to calculate hit points.");
   else if (total !== state.max_hp) notes.push(`You entered ${state.max_hp}. If you rolled for HP or have another bonus, keep your number; the field is never overwritten.`);
@@ -1411,13 +1426,16 @@ function originChecks() {
         : early ? "Increases beyond your background normally come from feats taken at level 4 or later (Ability Score Improvement, or a feat that raises a score)."
           : "From feats or Ability Score Improvements. Each must still respect the feat's limits (usually a maximum of 20)."]);
   }
-  // An Epic Boon feat raises a score to at most 30.
+  // An Epic Boon feat raises a score to at most 30; a class feature such as
+  // Primal Champion to its own maximum.
   const boon = state.features.find((f) => refFeats.get(lc(f.name))?.category === "Epic Boon");
-  const most = boon ? 30 : 20;
   for (const a of ABILITIES) {
+    const raisedBy = scoreFeatures().filter((f) => f.raises.includes(a));
+    const most = Math.max(boon ? 30 : 20, ...raisedBy.map((f) => f.raise_max));
     if ((state[a] || 0) > most) {
       out.push([false, `${ABILITY_NAMES[a]} ${state[a]} is above ${most}`, boon ? "Even with an Epic Boon, a score can't exceed 30."
-        : "Scores normally can't exceed 20 unless a feature (such as an Epic Boon) says otherwise."]);
+        : raisedBy.length ? `${raisedBy.map((f) => f.name).join(" and ")} raises it to at most ${most}.`
+          : "Scores normally can't exceed 20 unless a feature (such as an Epic Boon) says otherwise."]);
     }
   }
   return out;
@@ -1508,6 +1526,10 @@ function computeAC() {
   } else if (effectActive("Mage Armor") && effectTarget("Mage Armor") !== "other") {
     formula = "Mage Armor: 13 + Dex modifier";
     rows.push(["Mage Armor (active)", 13], ["Dexterity modifier", signed(dex)]);
+  } else if (reachedFeatures().some((f) => f.unarmored_ac)) {
+    const f = reachedFeatures().find((x) => x.unarmored_ac);
+    formula = `${f.name}: 10 + Dex + ${abbr(f.unarmored_ac)}`;
+    rows.push([f.name, 10], ["Dexterity modifier", signed(dex)], [`${ABILITY_NAMES[f.unarmored_ac]} modifier`, signed(abilityMod(f.unarmored_ac))]);
   } else if (classes.includes("Barbarian")) {
     formula = "Unarmored Defense: 10 + Dex + Con";
     rows.push(["Unarmored Defense", 10], ["Dexterity modifier", signed(dex)], ["Constitution modifier", signed(abilityMod("con"))]);
@@ -1568,15 +1590,26 @@ function effectiveSpeed() {
   const rows = [[`Base speed${state.species ? ` (${state.species})` : ""}`, `${state.speed || 0} ft`]];
   let speed = state.speed || 0;
   for (const e of effectsWith("speed")) { speed += e.speed; rows.push([`${e.name} (active)`, `+${e.speed} ft`]); }
+  // Class features (Fast Movement, Unarmored Movement), unless what's worn stops them.
+  const worn = equippedRefs().map((e) => e.ref?.type);
+  const stops = { heavy_armor: worn.includes("HA"), armor: worn.some((t) => ["LA", "MA", "HA"].includes(t)) };
+  stops.armor_or_shield = stops.armor || worn.includes("S");
+  const featureNotes = [];
+  for (const f of reachedFeatures().filter((x) => x.speed_bonus)) {
+    const bonus = speedBonusAt(f.speed_bonus, f.classLevel);
+    if (!bonus) continue;
+    if (f.speed_unless && stops[f.speed_unless]) featureNotes.push(`${f.name}: no +${bonus} ft while wearing ${SPEED_UNLESS[f.speed_unless]}.`);
+    else { speed += bonus; rows.push([`${f.name} (${f.class} ${f.classLevel})`, `+${bonus} ft`]); }
+  }
   if (st.slowed) { speed -= 10; rows.push([`${st.slowed.name} needs Str ${st.slowed.strength_req}`, "−10 ft"]); }
   if (state.exhaustion) { speed -= 5 * state.exhaustion; rows.push([`Exhaustion (level ${state.exhaustion})`, `−${5 * state.exhaustion} ft`]); }
   speed = Math.max(0, speed);
   for (const e of effectsWith("speedMult")) { speed *= e.speedMult; rows.push([`${e.name} (active)`, `×${e.speedMult}`]); }
-  const notes = ["Edit the base speed below the number."];
+  const notes = [...featureNotes, "Edit the base speed below the number."];
   const stuck = conditionsInPlay().find((c) => c.speed0);
   if (stuck) { speed = 0; rows.push([condLabel(stuck), "Speed 0"]); }
   else if (conditionOn("Prone")) notes.unshift(`Prone: you can only crawl (each foot costs 1 extra), or stand up for ${Math.floor(speed / 2)} ft of movement.`);
-  return { speed, calc: { title: "Speed", formula: "base walking speed − reductions", rows, total: `${speed} ft`, notes } };
+  return { speed, calc: { title: "Speed", formula: "base walking speed + bonuses − reductions", rows, total: `${speed} ft`, notes } };
 }
 
 // "dis" marker for a save (ability only) or a skill (ability + name).

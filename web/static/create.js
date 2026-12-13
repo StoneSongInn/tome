@@ -121,6 +121,30 @@ const Create = (() => {
     return feature?.level ?? 3;
   }
 
+  // Class features that raise scores (Primal Champion) for classes at their
+  // levels: [{name, class, level, raises, by, max}].
+  function scoreFeatures(ix, classes) {
+    return reachedFeatures(ix, classes).filter((f) => f.raises?.length).map((f) => ({ name: f.name, class: f.class, level: f.level, raises: f.raises, by: f.raise_by, max: f.raise_max }));
+  }
+  // The class and subclass features classes ([{class, level, subclass}]) have reached.
+  function reachedFeatures(ix, classes) {
+    return (ix.offline.class_features || []).filter((f) => classes.some((x) => same(x.class, f.class) && f.level <= x.level
+      && (!f.subclass || same(f.subclass, x.subclass || ""))));
+  }
+  // Hit points from features such as Draconic Resilience: so many per level of
+  // their class. Returns [{name, class, per, levels}].
+  function hpFeatures(ix, classes) {
+    return reachedFeatures(ix, classes).filter((f) => f.hp_per_level)
+      .map((f) => ({ name: f.name, class: f.class, per: f.hp_per_level, levels: classes.find((x) => same(x.class, f.class)).level }));
+  }
+  // Apply them to scores (an object of ability -> score): each up to its max,
+  // never lowering a score already above it. Returns the scores.
+  function applyScoreFeatures(features, scores) {
+    const out = { ...scores };
+    for (const f of features) for (const a of f.raises) if (out[a] < f.max) out[a] = Math.min(f.max, out[a] + f.by);
+    return out;
+  }
+
   // The ability increases a feat gives, from its ability_increase text:
   // "+1 to 1 of Str/Dex" is one, "+2 to 1 of …, +1 to 2 of …" (Ability
   // Score Improvement) two, each +1 to one of the abilities named.
@@ -452,7 +476,8 @@ const Create = (() => {
         `${sources.length ? ` (${sources.map((x) => `${ix.feat(x.name)?.name || x.name}: ${x.inc.count} of ${x.inc.from.join("/")}`).join("; ")})` : ""}` +
         `: list ${used}, in feat order; you listed ${improvements.length}`);
     }
-    const scores = scoreNow();
+    // Then class features that raise scores (Primal Champion, at level 20).
+    const scores = applyScoreFeatures(scoreFeatures(ix, classes.map((x) => ({ class: x.name, level: x.level, subclass: x.subclass }))), scoreNow());
 
     // Multiclassing: 13 in the primary abilities of every class.
     if (classes.length > 1) {
@@ -616,7 +641,8 @@ const Create = (() => {
     const featText = (n) => ix.refs[`feats/${String(n).toLowerCase()}`]?.text ?? "";
     const con = mod(scores.con);
     const rolls = hpMethod === "rolled" ? c.hp_rolls : dice.map((d) => d / 2 + 1);
-    const hp = Math.max(1, cls.hit_die + con) + rolls.reduce((n, r) => n + Math.max(1, r + con), 0);
+    const hp = Math.max(1, cls.hit_die + con) + rolls.reduce((n, r) => n + Math.max(1, r + con), 0)
+      + hpFeatures(ix, classes.map((x) => ({ class: x.name, level: x.level, subclass: x.subclass }))).reduce((n, f) => n + f.per * f.levels, 0);
     const character = {
       id: id ?? (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`),
       name: c.name, player: "", title: "", alignment: "", deity: "", size, species: spName, lineage, background: bgName, xp: XP[total - 1],
@@ -853,8 +879,21 @@ const Create = (() => {
       changes.push(`${className} ${lv.level} (character level ${lv.total})`);
     }
     if (subclass) changes.push(`${lv.subclassTitle}: ${subclass.name}`);
+    // Class features this level reaches that raise scores (Primal Champion).
+    const mineNow = (character.classes || []).find((x) => same(x.class, className));
+    const reached = scoreFeatures(ix, [{ class: className, level: lv.level, subclass: subclass?.short_name || mineNow?.subclass || "" }]).filter((f) => f.level === lv.level);
+    const afterFeatures = applyScoreFeatures(reached, raised);
+    for (const f of reached) {
+      const ups = f.raises.filter((a) => afterFeatures[a] !== raised[a]).map((a) => `${a.toUpperCase()} ${raised[a]} → ${afterFeatures[a]}`);
+      if (ups.length) changes.push(`${f.name}: ${ups.join(", ")}`);
+    }
+    Object.assign(raised, afterFeatures);
     for (const a of ABILITIES) next[a] = raised[a];
-    const gain = Math.max(1, roll + mod(raised.con));
+    // Hit points from features (Draconic Resilience): one level's worth, or
+    // every level's when the feature arrives now.
+    const featureHp = hpFeatures(ix, [{ class: className, level: lv.level, subclass: subclass?.short_name || mineNow?.subclass || "" }])
+      .reduce((n, f) => n + f.per * (reachedFeatures(ix, [{ class: className, level: lv.level - 1, subclass: mineNow?.subclass || "" }]).some((g) => g.name === f.name) ? 1 : f.levels), 0);
+    const gain = Math.max(1, roll + mod(raised.con)) + featureHp;
     // A higher Constitution modifier raises the hit points of every earlier level too.
     const conGain = (mod(raised.con) - mod(scores.con)) * (lv.total - 1);
     next.max_hp = (Number(next.max_hp) || 0) + gain + conGain;

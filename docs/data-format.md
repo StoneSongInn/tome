@@ -123,7 +123,22 @@ A value holds from its level until a later level changes it, so only the levels 
 | `class` | string | |
 | `subclass` | string, optional | The subclass's `short_name`. Leave it out for features of the class itself. |
 | `level` | integer | 1–20. |
+| `raises` | string[], optional | Ability scores the feature raises: `str`, `dex`, `con`, `int`, `wis`, `cha`. |
+| `raise_by` | integer, optional | How much each goes up, 1–10. |
+| `raise_max` | integer, optional | The most the feature can raise them to, 1–30. A score already at or above it stays. |
+| `speed_bonus` | object, optional | Speed in feet by class level: `{"2": 10, "6": 15}` is +10 ft from level 2 and +15 ft from level 6. |
+| `speed_unless` | optional, with `speed_bonus` | What stops the speed bonus: `heavy_armor`, `armor`, or `armor_or_shield`. |
+| `hp_per_level` | integer, optional | Hit points for every level of the class, once the feature is reached (Draconic Resilience: 1, so 3 at level 3). |
+| `unarmored_ac` | ability, optional | Without armor, AC is 10 + Dexterity modifier + this ability's modifier (Draconic Resilience: `cha`). A Shield still adds. |
 | `text` | string | |
+
+`raises`, `raise_by` and `raise_max` go together. The SRD's Primal Champion, for instance:
+
+```json
+{"kind":"class_feature","name":"Primal Champion","class":"Barbarian","level":20,"raises":["str","con"],"raise_by":4,"raise_max":25}
+```
+
+Character creation and levelling up apply them at the feature's level, and the sheet's score check allows the higher maximum. Creation and levelling up also add `hp_per_level`, and the sheet applies the speed, hit point and AC fields in its numbers. The Barbarian's and Monk's Unarmored Defense are still recognised by class, as they were before these fields.
 
 The same feature name can appear at several levels. A class's subclass feature ("Paladin Subclass" at level 3) is an ordinary `class_feature`.
 

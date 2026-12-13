@@ -198,6 +198,7 @@ function schema() {
         case T.int: return { type: "integer", minimum: f.min ?? 0, maximum: f.max ?? 1e9 };
         case T.number: return { type: "number", minimum: 0 };
         case T.bool: return { type: "boolean" };
+        case T.levelCounts: return { type: "object", propertyNames: { pattern: "^([1-9]|1[0-9]|20)$" }, additionalProperties: { type: "integer", minimum: 0 } };
       }
       throw new Error(`no schema for ${f.type}`);
     })();
@@ -220,6 +221,9 @@ function schema() {
     if (kind === "starting_equipment") { // one owner, one thing
       $defs[kind].allOf = [{ oneOf: [{ required: ["class"] }, { required: ["background"] }] },
         { oneOf: Rules.spec.EQUIPMENT_THING.map((k) => ({ required: [k] })) }];
+    }
+    if (kind === "class_feature") {
+      $defs[kind].dependentRequired = { raises: ["raise_by", "raise_max"], raise_by: ["raises", "raise_max"], raise_max: ["raises", "raise_by"], speed_unless: ["speed_bonus"] };
     }
     if (kind === "feat") { // a feat that grants spells says from which lists, with which abilities
       $defs[kind].dependentRequired = Object.fromEntries(Rules.spec.FEAT_SPELLS.filter((k) => k !== "spell_lists" && k !== "spell_abilities")

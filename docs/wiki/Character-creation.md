@@ -92,7 +92,7 @@ The same Fighter at level 5, with two levels of Rogue (character level 7):
 
 ## What it works out
 
-- **Ability scores:** the base scores, the background's increases and the feats'. Each score's base and background increase are recorded, so the Abilities page's score origins check agrees, and shows the feats' increases as other changes.
+- **Ability scores:** the base scores, the background's increases and the feats', then class features that raise scores (the Barbarian's Primal Champion and the Monk's Body and Mind at level 20: two scores +4, to at most 25). Each score's base and background increase are recorded, so the Abilities page's score origins check agrees, and shows the feats' increases as other changes.
 - **Hit points:** the first class's hit die plus the Constitution modifier at level 1; then, for each level, the fixed value or roll of that class's die plus the Constitution modifier (at least 1).
 - **Experience points:** the least for the character level.
 - **Proficiencies:** saving throws, armor, weapons and tools from the first class; the multiclass armor, weapons and tools of later classes; skills, tools and the origin feat from the background; languages; weapon masteries.
