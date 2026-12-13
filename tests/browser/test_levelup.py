@@ -12,7 +12,7 @@ FIGHTER = {
     "abilities": "standard_array", "str": 15, "dex": 13, "con": 14, "int": 8, "wis": 12, "cha": 10, "plus_2": "str", "plus_1": ["con"],
     "skills": ["Perception", "Survival"], "masteries": ["Greatsword", "Longbow", "Flail"], "languages": ["Dwarvish", "Giant"],
     "class_equipment": "A", "background_equipment": "A", "equipment_picks": ["Playing Cards"], "feats": ["Defense"],
-    "species_skills": ["History"], "species_feat": "Skilled",
+    "species_skills": ["History"], "species_feat": "Skilled", "species_feat_proficiencies": ["Medicine", "Nature", "Cook's Utensils"],
 }
 
 
@@ -169,3 +169,32 @@ def test_made_and_levelled_characters_track_their_uses(page, blank, rules_data, 
     page.wait_for_selector("#levelup-dialog", state="hidden")
     assert page.evaluate("useChecks().filter((c) => c.status !== 'ok').map((c) => c.name)") == []
     assert page.evaluate("state.resources.map((r) => r.name)") == ["Second Wind", "Action Surge"]
+
+
+def test_a_feat_with_proficiencies_of_your_choice_asks_for_them(page, blank, tmp_path, made):
+    """A homebrew General feat that gives two skills or tools of your choice."""
+    brew = "\n".join([
+        json.dumps({"kind": "source", "title": "T", "license": "MIT"}),
+        json.dumps({"kind": "feat", "name": "Well Travelled", "category": "general", "prerequisite": "Level 4+", "proficiency_choices": 2}),
+    ]) + "\n"
+    script = f"""
+      const R = require('./web/static/rules.js'), fs = require('fs');
+      process.stdout.write(JSON.stringify(R.load([
+        {{ name: 'srd-5.2.1.jsonl', data: fs.readFileSync({json.dumps(str(RULES))}) }},
+        {{ name: 'brew.jsonl', data: Buffer.from({json.dumps(brew)}) }}])));
+    """
+    rules = json.loads(subprocess.run(["node", "-e", script], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
+    open_char(page, blank, rules, tmp_path, made["fighter3"])
+    page.click("#btn-level-up")
+    page.wait_for_selector("#levelup-dialog[open]")
+    field(page, "Feat").select_option("Well Travelled")
+    box = page.locator("#levelup-dialog .lu-proficiencies")
+    assert "Choose 2 skills or tools: 0 chosen." in box.inner_text()
+    assert box.locator("label.wiz-choice:has(b:text-is('Perception'))").count() == 0  # already proficient
+    for name in ["Arcana", "Thieves' Tools"]:
+        box.locator(f"label.wiz-choice:has(b:text-is(\"{name}\")) input").check()
+    tick(page, "Weapon Mastery", page.locator("#levelup-dialog fieldset:has(legend:text('Weapon Mastery')) label.wiz-choice b").first.inner_text())
+    assert "Proficiencies from Well Travelled: Arcana, Thieves' Tools" in text(page, "#levelup-dialog .lu-changes")
+    page.click("#lu-apply")
+    page.wait_for_selector("#levelup-dialog", state="hidden")
+    assert page.evaluate("state.skills.some((s) => s.skill === 'Arcana') && state.proficiencies.some((p) => p.name === \"Thieves' Tools\")")

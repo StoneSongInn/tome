@@ -141,7 +141,8 @@ A value holds from its level until a later level changes it, so only the levels 
 | `speed_bonus` | object, optional | Speed in feet by class level: `{"2": 10, "6": 15}` is +10 ft from level 2 and +15 ft from level 6. |
 | `speed_unless` | optional, with `speed_bonus` | What stops the speed bonus: `heavy_armor`, `armor`, or `armor_or_shield`. |
 | `hp_per_level` | integer, optional | Hit points for every level of the class, once the feature is reached (Draconic Resilience: 1, so 3 at level 3). |
-| `unarmored_ac` | ability, optional | Without armor, AC is 10 + Dexterity modifier + this ability's modifier (Draconic Resilience: `cha`). A Shield still adds. |
+| `unarmored_ac` | ability, optional | Without armor, AC is 10 + Dexterity modifier + this ability's modifier (Unarmored Defense: `con` for the Barbarian, `wis` for the Monk; Draconic Resilience: `cha`). A Shield still adds, unless `unarmored_no_shield`. |
+| `unarmored_no_shield` | boolean, optional, with `unarmored_ac` | A Shield stops it (the Monk's Unarmored Defense). |
 | `text` | string | |
 
 `raises`, `raise_by` and `raise_max` go together. The SRD's Primal Champion, for instance:
@@ -150,7 +151,7 @@ A value holds from its level until a later level changes it, so only the levels 
 {"kind":"class_feature","name":"Primal Champion","class":"Barbarian","level":20,"raises":["str","con"],"raise_by":4,"raise_max":25}
 ```
 
-Character creation and levelling up apply them at the feature's level, and the sheet's score check allows the higher maximum. Creation and levelling up also add `hp_per_level`, and the sheet applies the speed, hit point and AC fields in its numbers. The Barbarian's and Monk's Unarmored Defense are still recognised by class, as they were before these fields.
+Character creation and levelling up apply them at the feature's level, and the sheet's score check allows the higher maximum. Creation and levelling up also add `hp_per_level`, and the sheet applies the speed, hit point and AC fields in its numbers. Without armor, the sheet takes the best AC the character has: each feature's `unarmored_ac`, Mage Armor, or 10 + Dex. For data without the field, it still knows the SRD's Unarmored Defense by class.
 
 The same feature name can appear at several levels. A class's subclass feature ("Paladin Subclass" at level 3) is an ordinary `class_feature`.
 
@@ -215,6 +216,7 @@ A class's or background's starting equipment is written as `starting_equipment` 
 | `repeatable` | boolean, optional | |
 | `prerequisite` | string, optional | As printed. |
 | `ability_increase` | string, optional | As printed, e.g. "Increase your Strength or Dexterity by 1". |
+| `proficiency_choices` | integer, optional | Skill or tool proficiencies of the player's choice, 1–10 (Skilled: 3). |
 | `spell_cantrips` | integer, optional | Cantrips the feat grants, 1 to 10. |
 | `spell_count` | integer, optional | Leveled spells it grants, 1 to 10. Needs `spell_level`. |
 | `spell_level` | integer, optional | The level of those spells, 1 to 9. |
@@ -223,6 +225,8 @@ A class's or background's starting equipment is written as `starting_equipment` 
 | `spells_always_prepared` | boolean, optional | `true` when its spells are always prepared. |
 | `spell_free_cast` | optional | `long` or `short`: each of its spells can be cast once without a spell slot, regained on that rest. |
 | `text` | string | |
+
+A feat that gives skill or tool proficiencies of the player's choice says how many in `proficiency_choices` (Skilled: 3). Any skill, or any item of type artisan's tools, gaming set, instrument or tool, can be chosen.
 
 A feat that grants spells gives `spell_lists`, `spell_abilities` and `spell_cantrips` or `spell_count` (with `spell_level`). Where a background names the feat with its list chosen, as "Magic Initiate (Cleric)", the list in brackets is the choice.
 

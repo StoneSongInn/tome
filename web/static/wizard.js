@@ -12,7 +12,7 @@
 const openWizard = (() => {
 const WIZARD_STEPS = [
   { id: "class", title: "Class", keys: ["class", "level", "subclass", "class_2", "level_2", "subclass_2", "class_3", "level_3", "subclass_3"] },
-  { id: "origin", title: "Origin", keys: ["background", "species", "lineage", "size", "languages", "species_skills", "species_feat"] },
+  { id: "origin", title: "Origin", keys: ["background", "species", "lineage", "size", "languages", "species_skills", "species_feat", "feat_proficiencies", "species_feat_proficiencies"] },
   { id: "abilities", title: "Ability scores", keys: ["abilities", "str", "dex", "con", "int", "wis", "cha", "plus_2", "plus_1"] },
   { id: "levels", title: "Feats and hit points", keys: ["feats", "improvements", "hp_method", "hp_rolls"] },
   { id: "skills", title: "Skills", keys: ["skills", "skills_2", "skills_3", "masteries"] },
@@ -85,14 +85,14 @@ return function openWizard({ rules, name = "" }) {
       }
     }
     if (k === "background" && before.background !== W.background) {
-      clear("plus_2", "plus_1", "background_equipment", "feat_list", "feat_ability", "feat_cantrips", "feat_spells"); clearPicks("background");
+      clear("plus_2", "plus_1", "background_equipment", "feat_list", "feat_ability", "feat_cantrips", "feat_spells", "feat_proficiencies"); clearPicks("background");
       const known = opts.skills(W.class, W.background).known.map(lc);
       if (listOf("skills").some((s) => known.includes(lc(s)))) { set("skills", listOf("skills").filter((s) => !known.includes(lc(s)))); cleared.push("skills"); }
     }
     if (k === "species" && before.species !== W.species) {
-      clear("lineage", "size", "languages", "species_skills", "species_feat", "species_feat_list", "species_feat_ability", "species_feat_cantrips", "species_feat_spells");
+      clear("lineage", "size", "languages", "species_skills", "species_feat", "species_feat_proficiencies", "species_feat_list", "species_feat_ability", "species_feat_cantrips", "species_feat_spells");
     }
-    if (k === "species_feat" && before.species_feat !== W.species_feat) clear("species_feat_list", "species_feat_ability", "species_feat_cantrips", "species_feat_spells");
+    if (k === "species_feat" && before.species_feat !== W.species_feat) clear("species_feat_proficiencies", "species_feat_list", "species_feat_ability", "species_feat_cantrips", "species_feat_spells");
     if (k === "abilities" && before.abilities !== W.abilities) clear(...ABILITY_KEYS);
     if (cleared.length) {
       const names = [...new Set(cleared.map((c) => (ABILITY_KEYS.includes(c) ? "ability scores" : c.replace(/_(\d)$/, " $1").replace(/_/g, " "))))];
@@ -234,6 +234,21 @@ return function openWizard({ rules, name = "" }) {
           counted(Math.min(l.count, l.standard.length), listOf("languages").length, "language"),
           h("div", { class: "wiz-grid" }, ...l.standard.map((n) => check(n, listOf("languages").includes(n), n, (e) => change("languages", e.target.checked ? [...listOf("languages"), n] : listOf("languages").filter((x) => x !== n)))))));
       }
+      // Skills or tools of your choice from a feat (Skilled): what the
+      // character doesn't have yet, beyond the other feat's picks.
+      const cls1 = (built.ref.classes || []).find((x) => x.name === W.class);
+      const knownProfs = (key) => [...(bg?.skills || []), ...listOf("skills"), ...listOf("species_skills"), ...(bg?.tools || []), ...(cls1?.tools || []),
+        ...(key === "species_feat_proficiencies" ? listOf("feat_proficiencies") : [])];
+      const profPicks = (key, feat) => {
+        const pc = feat ? opts.proficiencyChoice(feat, knownProfs(key)) : null;
+        if (!pc) return null;
+        const from = [...new Set([...listOf(key), ...pc.from])];
+        const n = Math.min(pc.count, from.length), got = listOf(key).length;
+        return [h("p", { class: got === n ? "hint" : "hint warn-soft" }, `Choose ${n} skill${n === 1 ? "" : "s"} or tool${n === 1 ? "" : "s"} for ${pc.feat}: ${got} chosen.`),
+          h("div", { class: "wiz-grid wiz-prof-picks" }, ...from.map((n) => check(n, listOf(key).includes(n), n, (e) => { toggle(key, n, e.target.checked); render(); })))];
+      };
+      const bgPicks = profPicks("feat_proficiencies", bg?.feat);
+      if (bgPicks) out.push(h("fieldset", { class: "wiz-group", id: "wiz-feat-proficiencies" }, h("legend", {}, `${bg.feat} (your origin feat)`), bgPicks));
       // The species' skill and feat of your choice (the Human's Skillful and Versatile).
       const t = sp ? opts.speciesTraits(sp.name) : null;
       if (t?.skills || t?.featCategory) {
@@ -245,6 +260,7 @@ return function openWizard({ rules, name = "" }) {
             h("div", { class: "wiz-grid" }, ...from.map((n) => check(n, listOf("species_skills").includes(n), n, (e) => { toggle("species_skills", n, e.target.checked); render(); })))] : null,
           t.featCategory ? select(`${NAME[t.featCategory] || t.featCategory} feat`, t.feats, W.species_feat, (v) => change("species_feat", v)) : null,
           W.species_feat ? rulesText(refText("feats", W.species_feat)) : null,
+          profPicks("species_feat_proficiencies", W.species_feat),
           W.species_feat && speciesFeatSpells() ? h("p", { class: "hint" }, `Choose ${W.species_feat}'s spells on the Spells step.`) : null));
       }
       return out;

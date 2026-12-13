@@ -305,3 +305,10 @@ test("limited uses: how many and when they come back", () => {
   assert.match(feat({ uses: { 1: 2 } }), /uses_reset says when the uses come back: long, short, short-one/);
   assert.match(feat({ uses: { 1: 2 }, uses_reset: "dawn" }), /"dawn" is not one of long, short, short-one/);
 });
+
+test("unarmored_no_shield goes with unarmored_ac", () => {
+  const f = '{"kind":"class","name":"Brawler","hit_die":10}\n';
+  assert.match(problemsOf(f + '{"kind":"class_feature","name":"Guard","class":"Brawler","level":1,"unarmored_no_shield":true}'), /unarmored_no_shield needs unarmored_ac/);
+  const monk = Rules.build(Rules.load([file("tests/data/srd-5.2.1.jsonl")])).offline.class_features.find((x) => x.class === "Monk" && x.name === "Unarmored Defense");
+  assert.deepEqual([monk.unarmored_ac, monk.unarmored_no_shield], ["wis", true]);
+});

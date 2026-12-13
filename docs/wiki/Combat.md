@@ -9,7 +9,7 @@ The Combat page puts a whole fight on one page, so you don't switch tabs mid-fig
 Sticky on wide screens; on narrow screens it sits above your turn.
 
 - HP with **Damage** and **Heal**, death saves and Exhaustion;
-- AC, initiative and speed. Click one to see how it's worked out. Class features count when you have them: Unarmored Defense and Draconic Resilience in AC; Fast Movement, Roving and Unarmored Movement in speed, but not while you wear what stops them (Heavy armor; for the Monk, any armor or a Shield). The expected maximum HP includes Draconic Resilience;
+- AC, initiative and speed. Click one to see how it's worked out. Class features count when you have them: Unarmored Defense and Draconic Resilience in AC (with more than one, or Mage Armor, the best; the Monk's not with a Shield); Fast Movement, Roving and Unarmored Movement in speed, but not while you wear what stops them (Heavy armor; for the Monk, any armor or a Shield). The expected maximum HP includes Draconic Resilience;
 - the round counter (**Start combat**, **Next round**, **End**), what you're concentrating on, and the six saves;
 - **spell slots:** a box per slot (click to spend or get it back), and a log of spells cast since the last long rest with **Undo last**. It warns when a second slot is spent in one round;
 - limited uses (Channel Divinity, free casts…) as circles, in step with the Resources page; pools like Lay on Hands take an amount;

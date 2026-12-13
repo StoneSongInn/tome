@@ -95,7 +95,7 @@ const Rules = (() => {
       // Speed in feet by class level, and what stops it (Fast Movement: 10 from level 5, not in Heavy armor).
       opt("speed_bonus", T.levelCounts), oneOf(opt("speed_unless", T.string), ...SPEED_UNLESS),
       // Hit points per class level (Draconic Resilience: 1), and an AC of 10 + Dex + this ability without armor.
-      between(opt("hp_per_level", T.int), 1, 10), opt("unarmored_ac", T.ability), ...usesFields(), opt("text", T.string)],
+      between(opt("hp_per_level", T.int), 1, 10), opt("unarmored_ac", T.ability), opt("unarmored_no_shield", T.bool), ...usesFields(), opt("text", T.string)],
     species: [oneOf(opt("size", T.string), ...sortedKeys(SIZES)), opt("speed", T.int), opt("darkvision", T.int),
       opt("creature_type", T.string), opt("languages", T.strings),
       // Skills of the player's choice, and a feat of a category (the Human's Skillful and Versatile).
@@ -109,7 +109,9 @@ const Rules = (() => {
       // Spells the feat grants: how many, from which class lists, cast with which ability.
       between(opt("spell_cantrips", T.int), 1, 10), between(opt("spell_count", T.int), 1, 10), between(opt("spell_level", T.int), 1, 9),
       opt("spell_lists", T.strings), opt("spell_abilities", T.abilities), opt("spells_always_prepared", T.bool),
-      oneOf(opt("spell_free_cast", T.string), ...FREE_CAST), ...usesFields(), opt("text", T.string)],
+      oneOf(opt("spell_free_cast", T.string), ...FREE_CAST), ...usesFields(),
+      // Skill or tool proficiencies of the player's choice (Skilled: 3).
+      between(opt("proficiency_choices", T.int), 1, 10), opt("text", T.string)],
     optional_feature: [req("feature_type", T.string), opt("prerequisite", T.string), opt("text", T.string)],
     spell: [between(req("level", T.int), 0, 9), opt("school", T.string), opt("casting_time", T.string), opt("range", T.string),
       opt("components", T.string), opt("duration", T.string), opt("concentration", T.bool), opt("ritual", T.bool),
@@ -456,6 +458,7 @@ const Rules = (() => {
       if (counts.length !== 1) fail(`${kind} ${quote(r.name)}: give one of ${USES_COUNT.join(", ")} to say how many uses${counts.length ? ` (it has ${counts.join(" and ")})` : ""}`);
       if (!("uses_reset" in r.fields)) fail(`${kind} ${quote(r.name)}: uses_reset says when the uses come back: ${USES_RESET.join(", ")}`);
     }
+    if (kind === "class_feature" && "unarmored_no_shield" in r.fields && !("unarmored_ac" in r.fields)) fail(`class_feature ${quote(r.name)}: unarmored_no_shield needs unarmored_ac`);
     if (kind === "class_feature" && "speed_unless" in r.fields && !("speed_bonus" in r.fields)) fail(`class_feature ${quote(r.name)}: speed_unless needs speed_bonus`);
     if (kind === "class_feature" && ["raises", "raise_by", "raise_max"].some((k) => k in r.fields) && !["raises", "raise_by", "raise_max"].every((k) => k in r.fields)) {
       fail(`class_feature ${quote(r.name)}: raises, raise_by and raise_max go together: the scores, by how much, and the most they can be`);
@@ -710,13 +713,13 @@ const Rules = (() => {
     species_variants: ["species", "name", "text", "source"],
     backgrounds: ["name", "abilities", "feat", "feat_ref", "skills", "tools", "languages", "text", "source"],
     feats: ["name", "category", "repeatable", "prerequisite", "ability_text", "spell_cantrips", "spell_count", "spell_level", "spell_lists",
-      "spell_abilities", "spells_always_prepared", "spell_free_cast", ...USES, "text", "source"],
+      "spell_abilities", "spells_always_prepared", "spell_free_cast", ...USES, "proficiency_choices", "text", "source"],
     optional_features: ["name", "kind", "prerequisite", "text", "source"],
     classes: ["name", "hit_die", "saves", "spellcasting_ability", "caster_progression", "subclass_title", "armor", "weapons",
       "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants", "primary_abilities",
       "primary_either", "multiclass_armor", "multiclass_weapons", "multiclass_tools", "multiclass_skill_count", "text", "source"],
     subclasses: ["class", "name", "short_name", "caster_progression", "spellcasting_ability", "text", "source"],
-    class_features: ["class", "subclass", "name", "level", "raises", "raise_by", "raise_max", "speed_bonus", "speed_unless", "hp_per_level", "unarmored_ac", ...USES, "text", "source"],
+    class_features: ["class", "subclass", "name", "level", "raises", "raise_by", "raise_max", "speed_bonus", "speed_unless", "hp_per_level", "unarmored_ac", "unarmored_no_shield", ...USES, "text", "source"],
     spells: ["name", "level", "school", "casting_time", "range", "components", "duration", "concentration", "ritual", "classes",
       "text", "attack", "saves", "damage_types", "conditions", "heals", "scaling", "source"],
     items: ["name", "type", "type_name", "weight", "value_cp", "weapon_category", "damage", "damage_versatile", "damage_type",
@@ -769,7 +772,7 @@ const Rules = (() => {
           prerequisite: s("prerequisite"), ability_text: s("ability_increase"),
           spell_cantrips: f.spell_cantrips ?? 0, spell_count: f.spell_count ?? 0, spell_level: f.spell_level ?? 0,
           spell_lists: list("spell_lists"), spell_abilities: list("spell_abilities"), spells_always_prepared: f.spells_always_prepared === true,
-          spell_free_cast: s("spell_free_cast"), ...usesOf(f) });
+          spell_free_cast: s("spell_free_cast"), ...usesOf(f), proficiency_choices: f.proficiency_choices ?? 0 });
         break;
       case "optional_feature": Object.assign(out, { kind: f.feature_type, prerequisite: s("prerequisite") }); break;
       case "class":
@@ -791,7 +794,7 @@ const Rules = (() => {
         break;
       case "class_feature":
         Object.assign(out, { class: f.class, subclass: s("subclass"), level: f.level, raises: list("raises"), raise_by: f.raise_by ?? 0, raise_max: f.raise_max ?? 0,
-          speed_bonus: f.speed_bonus ?? null, speed_unless: s("speed_unless"), hp_per_level: f.hp_per_level ?? 0, unarmored_ac: s("unarmored_ac"), ...usesOf(f) });
+          speed_bonus: f.speed_bonus ?? null, speed_unless: s("speed_unless"), hp_per_level: f.hp_per_level ?? 0, unarmored_ac: s("unarmored_ac"), unarmored_no_shield: f.unarmored_no_shield === true, ...usesOf(f) });
         break;
       case "spell":
         Object.assign(out, {
@@ -934,7 +937,7 @@ const Rules = (() => {
       })),
       backgrounds: sorted("backgrounds", "name").map((r) => pick(r, "name", "abilities", "feat", "feat_ref", "skills", "tools", "languages")),
       feats: sorted("feats", "category", "name").map((r) => pick(r, "name", "category", "repeatable", "prerequisite", "ability_text",
-        "spell_cantrips", "spell_count", "spell_level", "spell_lists", "spell_abilities", "spells_always_prepared", "spell_free_cast", ...USES)),
+        "spell_cantrips", "spell_count", "spell_level", "spell_lists", "spell_abilities", "spells_always_prepared", "spell_free_cast", ...USES, "proficiency_choices")),
       optional_features: sorted("optional_features", "kind", "name").map((r) => pick(r, "name", "kind", "prerequisite")),
       // Roll metadata for the Combat page's actions; the dice are the first "NdM" in the text.
       spells: sorted("spells", "level", "name").map((r) => ({
@@ -961,7 +964,7 @@ const Rules = (() => {
     for (const v of sorted("species_variants", "name")) put(`species_variants/${v.name}?${new URLSearchParams({ species: v.species })}`, v);
     for (const s of tables.subclasses) put(`subclasses/${s.short_name}?${new URLSearchParams({ class: s.class })}`, s, true);
     const classFeatures = sorted("class_features", "class", "level", ["subclass", true], "name")
-      .map((r) => pick(r, "class", "subclass", "name", "level", "raises", "raise_by", "raise_max", "speed_bonus", "speed_unless", "hp_per_level", "unarmored_ac", ...USES, "text"));
+      .map((r) => pick(r, "class", "subclass", "name", "level", "raises", "raise_by", "raise_max", "speed_bonus", "speed_unless", "hp_per_level", "unarmored_ac", "unarmored_no_shield", ...USES, "text"));
     const sources = [...(data?.sources || [])].sort(orderBy("title"));
     return { ref, offline: { class_features: classFeatures, refs }, sources };
   }

@@ -953,12 +953,22 @@ function renderProficiencies() {
 const classLevel = (name) => state.classes.filter((c) => c.class === name).reduce((s, c) => s + (Number(c.level) || 0), 0);
 const rageDamage = () => { const l = classLevel("Barbarian"); return l >= 16 ? 4 : l >= 9 ? 3 : 2; };
 
+// What stops an effect, by its stopsWhen: a test on the worn armor and
+// weapons, and what to say when it's on (off) or about to be (start).
+// onlyOnMe: only when the effect is on you (Mage Armor cast on someone else).
+const STOPS_WHEN = {
+  heavy_armor: { test: (worn) => worn.some((r) => r.type === "HA"), off: "you're wearing Heavy armor", start: "not in Heavy armor" },
+  armor: { test: (worn) => worn.some((r) => ["LA", "MA", "HA"].includes(r.type)), off: "you're wearing armor", onlyOnMe: true,
+    start: "only works without armor (on you; cast it from the Spells page for someone else)" },
+  no_melee_weapon: { test: (worn) => !worn.some((r) => r.type === "M"), off: "no melee weapon is equipped", start: "needs a melee weapon in hand" },
+};
+
 const EFFECTS = [
   { name: "Shield of Faith", spell: true, targets: 1, ac: 2, text: "+2 AC for the duration.",
     when: "At the start of a fight, on whoever will take the most attacks. It's a Bonus Action, so you can still attack that turn." },
   { name: "Shield", spell: true, ac: 5, endsWithCombat: true, text: "+5 AC until the start of your next turn, including against the triggering attack, and no damage from Magic Missile.",
     when: "When an attack hits you by 5 or less, or Magic Missile targets you." },
-  { name: "Mage Armor", spell: true, targets: 1, unarmoredBase: 13, text: "While you wear no armor, your base AC is 13 + your Dexterity modifier.",
+  { name: "Mage Armor", spell: true, targets: 1, unarmoredBase: 13, stopsWhen: "armor", text: "While you wear no armor, your base AC is 13 + your Dexterity modifier.",
     ends: ["you put on armor", "you dismiss it (Magic action)"], when: "At the start of the day if you don't wear armor: it lasts 8 hours." },
   { name: "Haste", spell: true, targets: 1, ac: 2, speedMult: 2, text: "+2 AC, Advantage on Dexterity saves, Speed doubled, and an extra limited action each turn. When it ends you can't move or act until after your next turn.",
     ends: ["when it ends, the target loses its next turn"], when: "On your strongest attacker in a fight that matters. Losing concentration costs the target a turn." },
@@ -971,17 +981,17 @@ const EFFECTS = [
     when: "At the start of a fight where you'll attack with weapons for several rounds. It doesn't need concentration, so it stacks with Bless or Shield of Faith. It takes your Bonus Action and that turn's spell slot (no slotted Smite that turn)." },
   { name: "Protection from Evil and Good", spell: true, targets: 1, text: "Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadvantage on attack rolls against you, and can't Charm, Frighten or possess you (you have Advantage on a new save against those).",
     when: "Against aberrations, celestials, elementals, fey, fiends or undead, especially ones that charm, frighten or possess." },
-  { name: "Sacred Weapon", feature: true, meleeWeaponAttack: () => Math.max(1, abilityMod("cha")),
+  { name: "Sacred Weapon", feature: true, stopsWhen: "no_melee_weapon", meleeWeaponAttack: () => Math.max(1, abilityMod("cha")),
     text: "Add your Charisma modifier (minimum +1) to attack rolls with the imbued melee weapon, and choose Radiant or its normal damage type on each hit. It sheds Bright Light 20 ft. The sheet applies it to your first equipped melee weapon; reorder the Inventory to pick another.",
     use: "Part of the Attack action (no extra action)", duration: "10 minutes", rounds: 100,
     ends: ["you use it again", "you stop carrying the weapon", "you end it (no action)"],
     when: "On your first Attack action in a fight that will last a few rounds. It isn't concentration, so it stacks with Bless or Shield of Faith, and it's also a light source." },
-  { name: "Rage", feature: true, strDamage: rageDamage, resist: ["Bludgeoning", "Piercing", "Slashing"], breaksConcentration: true, endsWithCombat: true,
+  { name: "Rage", feature: true, stopsWhen: "heavy_armor", endsIncapacitated: true, strDamage: rageDamage, resist: ["Bludgeoning", "Piercing", "Slashing"], breaksConcentration: true, endsWithCombat: true,
     text: "Resistance to Bludgeoning, Piercing and Slashing damage, a bonus to damage with Strength attacks, and Advantage on Strength checks and saves. You can't cast spells or concentrate.",
     use: "Bonus Action, not in Heavy armor", duration: "until the end of your next turn; extend it each turn (attack, force a save, or a Bonus Action), up to 10 minutes", rounds: 100,
     ends: ["you don Heavy armor", "you're Incapacitated", "a turn passes without extending it"],
     when: "At the start of a melee fight." },
-  { name: "Dodge", anyone: true, endsWithCombat: true,
+  { name: "Dodge", anyone: true, endsIncapacitated: true, endsWithCombat: true,
     text: "Until the start of your next turn, attack rolls against you have Disadvantage if you can see the attacker, and you have Advantage on Dexterity saves.",
     use: "Action", duration: "until the start of your next turn", rounds: 1, ends: ["you're Incapacitated", "your Speed is 0"],
     when: "When you can't attack usefully, or must survive a round (holding a doorway, waiting for healing)." },
@@ -1208,12 +1218,14 @@ function toggleCondition(name) {
   labelEdit(`${on ? "Ended" : ""}${on ? " " : ""}${name}${on ? "" : " (condition)"}`);
   if (!on) {
     const c = CONDITIONS.find((x) => x.name === name);
-    // Incapacitated breaks concentration and ends Rage and Dodge.
+    // Incapacitated breaks concentration and ends effects such as Rage and Dodge.
     if (c.incap) {
-      const ended = activeEffects().filter((e) => effectConcentration(e) || ["Rage", "Dodge"].includes(e.name)).map((e) => e.name);
+      const ending = activeEffects().filter((e) => effectConcentration(e) || e.endsIncapacitated);
+      const ended = ending.map((e) => e.name);
       if (ended.length) {
+        const also = EFFECTS.filter((e) => e.endsIncapacitated).map((e) => e.name);
         state.effects = state.effects.filter((x) => !ended.includes(x.name));
-        toast(`${ended.join(", ")} ended: ${name} means Incapacitated, which breaks concentration${ended.some((n) => ["Rage", "Dodge"].includes(n)) ? " and ends Rage and Dodge" : ""}. Undo (Ctrl+Z) brings ${ended.length === 1 ? "it" : "them"} back.`, 6000);
+        toast(`${ended.join(", ")} ended: ${name} means Incapacitated, which breaks concentration${ending.some((e) => e.endsIncapacitated) ? ` and ends ${also.join(" and ")}` : ""}. Undo (Ctrl+Z) brings ${ended.length === 1 ? "it" : "them"} back.`, 6000);
       }
     }
   }
@@ -1255,11 +1267,10 @@ function shouldBeOff(e) {
   const out = [];
   const down = state.max_hp > 0 && state.current_hp <= 0;
   const worn = equippedRefs().map((x) => x.ref).filter(Boolean);
-  if (down && (effectConcentration(e) || ["Rage", "Dodge"].includes(e.name))) out.push("you're at 0 HP (Unconscious, so Incapacitated)");
-  else if (incapacitated() && (effectConcentration(e) || ["Rage", "Dodge"].includes(e.name))) out.push(`you're ${condLabel(incapacitated())}`);
-  if (e.name === "Sacred Weapon" && !worn.some((r) => r.type === "M")) out.push("no melee weapon is equipped");
-  if (e.name === "Rage" && worn.some((r) => r.type === "HA")) out.push("you're wearing Heavy armor");
-  if (e.name === "Mage Armor" && onMe(e) && worn.some((r) => ["LA", "MA", "HA"].includes(r.type))) out.push("you're wearing armor");
+  if (down && (effectConcentration(e) || e.endsIncapacitated)) out.push("you're at 0 HP (Unconscious, so Incapacitated)");
+  else if (incapacitated() && (effectConcentration(e) || e.endsIncapacitated)) out.push(`you're ${condLabel(incapacitated())}`);
+  const stop = STOPS_WHEN[e.stopsWhen];
+  if (stop && (!stop.onlyOnMe || onMe(e)) && stop.test(worn)) out.push(stop.off);
   if (e.spell && effectActive("Rage") && e.name !== "Rage" && effectConcentration(e)) out.push("you can't concentrate while raging");
   return out;
 }
@@ -1272,9 +1283,8 @@ function cantStart(e, info) {
   if (info.costLeft === 0) out.push(e.spell ? `no ${ordinal(refSpells.get(lc(e.name))?.level || 1)}-level or higher slots left` : "no uses left");
   if (e.spell && effectActive("Rage")) out.push("you can't cast spells while raging");
   if (e.spell && armorStatus().unproficient) out.push("you can't cast spells in armor you aren't trained with");
-  if (e.name === "Rage" && worn.some((r) => r.type === "HA")) out.push("not in Heavy armor");
-  if (e.name === "Mage Armor" && worn.some((r) => ["LA", "MA", "HA"].includes(r.type))) out.push("only works without armor (on you; cast it from the Spells page for someone else)");
-  if (e.name === "Sacred Weapon" && !worn.some((r) => r.type === "M")) out.push("needs a melee weapon in hand");
+  const stop = STOPS_WHEN[e.stopsWhen];
+  if (stop?.test(worn)) out.push(stop.start);
   return out;
 }
 
@@ -1523,22 +1533,27 @@ function computeAC() {
       formula = "heavy armor (Dexterity doesn't apply)";
       rows.push([`${a.name} (heavy armor)`, a.ac]);
     }
-  } else if (effectActive("Mage Armor") && effectTarget("Mage Armor") !== "other") {
-    formula = "Mage Armor: 13 + Dex modifier";
-    rows.push(["Mage Armor (active)", 13], ["Dexterity modifier", signed(dex)]);
-  } else if (reachedFeatures().some((f) => f.unarmored_ac)) {
-    const f = reachedFeatures().find((x) => x.unarmored_ac);
-    formula = `${f.name}: 10 + Dex + ${abbr(f.unarmored_ac)}`;
-    rows.push([f.name, 10], ["Dexterity modifier", signed(dex)], [`${ABILITY_NAMES[f.unarmored_ac]} modifier`, signed(abilityMod(f.unarmored_ac))]);
-  } else if (classes.includes("Barbarian")) {
-    formula = "Unarmored Defense: 10 + Dex + Con";
-    rows.push(["Unarmored Defense", 10], ["Dexterity modifier", signed(dex)], ["Constitution modifier", signed(abilityMod("con"))]);
-  } else if (classes.includes("Monk") && !shield) {
-    formula = "Unarmored Defense: 10 + Dex + Wis";
-    rows.push(["Unarmored Defense", 10], ["Dexterity modifier", signed(dex)], ["Wisdom modifier", signed(abilityMod("wis"))]);
   } else {
-    formula = "no armor: 10 + Dex modifier";
-    rows.push(["Unarmored", 10], ["Dexterity modifier", signed(dex)]);
+    // Without armor, the best way the character has of working out AC:
+    // Mage Armor, a feature with unarmored_ac (Unarmored Defense, Draconic
+    // Resilience), or 10 + Dex. Data without the field: Unarmored Defense
+    // by class, as the SRD gives it.
+    const ways = [{ formula: "no armor: 10 + Dex modifier", rows: [["Unarmored", 10], ["Dexterity modifier", signed(dex)]], ac: 10 + dex }];
+    if (effectActive("Mage Armor") && effectTarget("Mage Armor") !== "other") {
+      ways.push({ formula: "Mage Armor: 13 + Dex modifier", rows: [["Mage Armor (active)", 13], ["Dexterity modifier", signed(dex)]], ac: 13 + dex });
+    }
+    const feature = (name, ability, cls) => ({ formula: `${name}${cls ? ` (${cls})` : ""}: 10 + Dex + ${abbr(ability)}`, ac: 10 + dex + abilityMod(ability),
+      rows: [[name, 10], ["Dexterity modifier", signed(dex)], [`${ABILITY_NAMES[ability]} modifier`, signed(abilityMod(ability))]] });
+    const withData = reachedFeatures().filter((f) => f.unarmored_ac);
+    for (const f of withData) if (!(shield && f.unarmored_no_shield)) ways.push(feature(f.name, f.unarmored_ac, withData.length > 1 ? f.class : ""));
+    const byData = (cls) => withData.some((f) => f.class === cls && f.name === "Unarmored Defense");
+    if (classes.includes("Barbarian") && !byData("Barbarian")) ways.push(feature("Unarmored Defense", "con"));
+    if (classes.includes("Monk") && !shield && !byData("Monk")) ways.push(feature("Unarmored Defense", "wis"));
+    const best = ways.reduce((a, b) => (b.ac >= a.ac ? b : a)); // on a tie, the feature
+    formula = best.formula;
+    rows.push(...best.rows);
+    if (ways.length > 2) notes.push(`The best of: ${ways.slice(1).map((w) => `${w.formula.split(":")[0]} ${w.ac}`).join(", ")} (before a Shield and bonuses).`);
+    for (const f of withData.filter((x) => shield && x.unarmored_no_shield)) notes.push(`${f.name} (${f.class}): not with a Shield.`);
   }
   if (shield) {
     // SRD 5.2.1: a Shield only adds to AC if you have training with it.
