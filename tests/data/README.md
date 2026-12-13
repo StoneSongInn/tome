@@ -10,6 +10,8 @@ Only material from the System Reference Document 5.2.1:
 - **Text:** every sentence was checked against the text of the official SRD 5.2.1 PDF (`SRD_CC_v5.2.1.pdf`, SHA-256 `8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87`), comparing letters and digits only. Any paragraph, list item or table row with a sentence not found in the PDF was removed. Some entries therefore have shorter text, or none.
 - **Numbers and lists** (spell slots, prices, weights, damage, proficiencies) are game mechanics, kept as given.
 
+- **Starting equipment** (`starting_equipment` records) was added on 2026-12-12, transcribed from the "Starting Equipment" of each class and the "Equipment" of each background in the same PDF. A "Holy Symbol" is a choice of its SRD forms (Amulet, Emblem, Reliquary), and a focus written as "Arcane Focus (crystal)" is that item with the focus as its note.
+
 It was generated once, on 2026-12-08, by a script that isn't kept: the data's source is the SRD, and a separate project is where SRD data will be built properly. Any replacement must likewise contain only SRD 5.2.1 material.
 
 ## License and attribution

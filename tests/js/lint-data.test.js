@@ -67,3 +67,8 @@ test("the editor schema is up to date", () => {
   assert.deepEqual(committed, Lint.schema(), "run node scripts/lint-data.js --schema docs/data-format.schema.json");
   assert.deepEqual(Object.keys(committed.$defs), Object.keys(Rules.spec.KINDS));
 });
+
+test("--fix canonicalises a starting equipment option", () => {
+  const r = Lint.fixFile("e.jsonl", bytes('{"kind":"starting_equipment","gp":"5","option":"a","class":"Mage"}\n'));
+  assert.equal(r.text, '{"kind": "starting_equipment", "class": "Mage", "option": "A", "gp": 5}\n');
+});

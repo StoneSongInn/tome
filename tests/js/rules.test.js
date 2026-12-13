@@ -196,3 +196,32 @@ test("problems suggest what was meant", () => {
   assert.match(problemsOf('{"kind":"item","name":"A","category":"adventuring gear"}'), /did you mean "adventuring_gear"\?/);
   assert.match(problemsOf('{"kind":"skill","name":"A","ability":"Strength"}'), /"Strength" is not an ability .* \(did you mean "str"\?\)/);
 });
+
+test("starting equipment: options of items, picks, other things and gold", () => {
+  const owner = '{"kind":"class","name":"Mage","hit_die":6}\n{"kind":"background","name":"Clerk"}\n' +
+    '{"kind":"item","name":"Staff","category":"melee_weapon"}\n{"kind":"item","name":"Wand","category":"spellcasting_focus"}\n' +
+    '{"kind":"item","name":"Orb","category":"spellcasting_focus"}\n{"kind":"language","name":"Tradecant"}';
+  const eq = (o) => JSON.stringify({ kind: "starting_equipment", ...o });
+  const data = load(owner, eq({ class: "Mage", option: "A", item: "Staff" }), eq({ class: "Mage", option: "A", choose: ["Wand", "Orb"], note: "Arcane Focus" }),
+    eq({ class: "Mage", option: "A", other: "Spellbook" }), eq({ class: "Mage", option: "A", gp: 5 }), eq({ class: "Mage", option: "B", gp: 50 }),
+    eq({ background: "Clerk", option: "A", choose_category: ["spellcasting_focus"] }),
+    '{"kind":"species","name":"Mossfolk","languages":["Tradecant"]}');
+  const ref = Rules.build(data).ref;
+  assert.deepEqual(ref.starting_equipment, [
+    { class: "Mage", option: "A", items: [{ item: "Staff", quantity: 1, note: null }, { choose: ["Wand", "Orb"], note: "Arcane Focus" },
+      { other: "Spellbook", quantity: 1, note: null }], gp: 5 },
+    { background: "Clerk", option: "A", items: [{ choose_category: ["spellcasting_focus"], note: null }], gp: 0 },
+    { class: "Mage", option: "B", items: [], gp: 50 },
+  ]);
+  assert.deepEqual(ref.species[0].languages, ["Tradecant"]);
+  const bad = (o) => problemsOf(owner, eq(o));
+  assert.match(bad({ class: "Mage", background: "Clerk", option: "A", gp: 1 }), /give either "class" or "background"/);
+  assert.match(bad({ class: "Mage", option: "A", item: "Staff", gp: 1 }), /give one of item, choose, choose_category, other, gp \(not item and gp\)/);
+  assert.match(bad({ class: "Mage", option: "A", gp: 1, quantity: 2 }), /gold has no quantity/);
+  assert.match(bad({ class: "Mage", option: "A", choose: ["Wand"] }), /two or more items/);
+  assert.match(bad({ class: "Mage", option: "Z", gp: 1 }), /"Z" is not one of A, B/);
+  assert.match(bad({ class: "Mage", option: "A", item: "Stuff" }), /refers to item "Stuff", which isn't defined \(did you mean "Staff"\?\)/);
+  assert.match(bad({ class: "Mago", option: "A", gp: 1 }), /refers to class "Mago".*did you mean "Mage"/);
+  assert.match(problemsOf(owner, eq({ class: "Mage", option: "A", gp: 1 }), eq({ class: "Mage", option: "A", gp: 2 })), /is already defined/);
+  assert.match(problemsOf(owner, '{"kind":"background","name":"Scribe","languages":["Tradecan"]}'), /did you mean "Tradecant"/);
+});

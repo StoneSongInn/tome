@@ -38,7 +38,7 @@ const SPLITS = [
   { page: "Data-format-species-and-backgrounds", title: "Species and backgrounds", starts: ["### `species` and `species_variant`"] },
   { page: "Data-format-feats", title: "Feats and optional features", starts: ["### `feat` and `optional_feature`"] },
   { page: "Data-format-spells", title: "Spells", starts: ["### `spell`"] },
-  { page: "Data-format-items", title: "Items and short kinds", starts: ["### `item`"] },
+  { page: "Data-format-items", title: "Items, equipment and short kinds", starts: ["### `item`"] },
   { page: "Data-format-checks", title: "Checks", starts: ["## Checks when files are chosen"] },
   { page: "Checking-data-files", title: "Checking data files", starts: ["## Checking data files"] },
 ];

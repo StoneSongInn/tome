@@ -1213,3 +1213,129 @@
 {"kind": "weapon_mastery", "name": "Slow", "text": "If you hit a creature with this weapon and deal damage to it, you can reduce its Speed by 10 feet until the start of your next turn. If the creature is hit more than once by weapons that have this property, the Speed reduction doesn't exceed 10 feet."}
 {"kind": "weapon_mastery", "name": "Topple", "text": "If you hit a creature with this weapon, you can force the creature to make a Constitution saving throw (DC 8 plus the ability modifier used to make the attack roll and your Proficiency Bonus). On a failed save, the creature has the Prone condition."}
 {"kind": "weapon_mastery", "name": "Vex", "text": "If you hit a creature with this weapon and deal damage to the creature, you have Advantage on your next attack roll against that creature before the end of your next turn."}
+{"kind": "starting_equipment", "class": "Barbarian", "option": "A", "item": "Greataxe"}
+{"kind": "starting_equipment", "class": "Barbarian", "option": "A", "item": "Handaxe", "quantity": 4}
+{"kind": "starting_equipment", "class": "Barbarian", "option": "A", "item": "Explorer's Pack"}
+{"kind": "starting_equipment", "class": "Barbarian", "option": "A", "gp": 15}
+{"kind": "starting_equipment", "class": "Barbarian", "option": "B", "gp": 75}
+{"kind": "starting_equipment", "class": "Bard", "option": "A", "item": "Leather Armor"}
+{"kind": "starting_equipment", "class": "Bard", "option": "A", "item": "Dagger", "quantity": 2}
+{"kind": "starting_equipment", "class": "Bard", "option": "A", "choose_category": ["instrument"], "note": "Musical Instrument of your choice"}
+{"kind": "starting_equipment", "class": "Bard", "option": "A", "item": "Entertainer's Pack"}
+{"kind": "starting_equipment", "class": "Bard", "option": "A", "gp": 19}
+{"kind": "starting_equipment", "class": "Bard", "option": "B", "gp": 90}
+{"kind": "starting_equipment", "class": "Cleric", "option": "A", "item": "Chain Shirt"}
+{"kind": "starting_equipment", "class": "Cleric", "option": "A", "item": "Shield"}
+{"kind": "starting_equipment", "class": "Cleric", "option": "A", "item": "Mace"}
+{"kind": "starting_equipment", "class": "Cleric", "option": "A", "choose": ["Amulet", "Emblem", "Reliquary"], "note": "Holy Symbol"}
+{"kind": "starting_equipment", "class": "Cleric", "option": "A", "item": "Priest's Pack"}
+{"kind": "starting_equipment", "class": "Cleric", "option": "A", "gp": 7}
+{"kind": "starting_equipment", "class": "Cleric", "option": "B", "gp": 110}
+{"kind": "starting_equipment", "class": "Druid", "option": "A", "item": "Leather Armor"}
+{"kind": "starting_equipment", "class": "Druid", "option": "A", "item": "Shield"}
+{"kind": "starting_equipment", "class": "Druid", "option": "A", "item": "Sickle"}
+{"kind": "starting_equipment", "class": "Druid", "option": "A", "item": "Quarterstaff", "note": "Druidic Focus"}
+{"kind": "starting_equipment", "class": "Druid", "option": "A", "item": "Explorer's Pack"}
+{"kind": "starting_equipment", "class": "Druid", "option": "A", "item": "Herbalism Kit"}
+{"kind": "starting_equipment", "class": "Druid", "option": "A", "gp": 9}
+{"kind": "starting_equipment", "class": "Druid", "option": "B", "gp": 50}
+{"kind": "starting_equipment", "class": "Fighter", "option": "A", "item": "Chain Mail"}
+{"kind": "starting_equipment", "class": "Fighter", "option": "A", "item": "Greatsword"}
+{"kind": "starting_equipment", "class": "Fighter", "option": "A", "item": "Flail"}
+{"kind": "starting_equipment", "class": "Fighter", "option": "A", "item": "Javelin", "quantity": 8}
+{"kind": "starting_equipment", "class": "Fighter", "option": "A", "item": "Dungeoneer's Pack"}
+{"kind": "starting_equipment", "class": "Fighter", "option": "A", "gp": 4}
+{"kind": "starting_equipment", "class": "Fighter", "option": "B", "item": "Studded Leather Armor"}
+{"kind": "starting_equipment", "class": "Fighter", "option": "B", "item": "Scimitar"}
+{"kind": "starting_equipment", "class": "Fighter", "option": "B", "item": "Shortsword"}
+{"kind": "starting_equipment", "class": "Fighter", "option": "B", "item": "Longbow"}
+{"kind": "starting_equipment", "class": "Fighter", "option": "B", "item": "Arrow", "quantity": 20}
+{"kind": "starting_equipment", "class": "Fighter", "option": "B", "item": "Quiver"}
+{"kind": "starting_equipment", "class": "Fighter", "option": "B", "item": "Dungeoneer's Pack"}
+{"kind": "starting_equipment", "class": "Fighter", "option": "B", "gp": 11}
+{"kind": "starting_equipment", "class": "Fighter", "option": "C", "gp": 155}
+{"kind": "starting_equipment", "class": "Monk", "option": "A", "item": "Spear"}
+{"kind": "starting_equipment", "class": "Monk", "option": "A", "item": "Dagger", "quantity": 5}
+{"kind": "starting_equipment", "class": "Monk", "option": "A", "choose_category": ["artisans_tools", "instrument"], "note": "the one chosen for the tool proficiency"}
+{"kind": "starting_equipment", "class": "Monk", "option": "A", "item": "Explorer's Pack"}
+{"kind": "starting_equipment", "class": "Monk", "option": "A", "gp": 11}
+{"kind": "starting_equipment", "class": "Monk", "option": "B", "gp": 50}
+{"kind": "starting_equipment", "class": "Paladin", "option": "A", "item": "Chain Mail"}
+{"kind": "starting_equipment", "class": "Paladin", "option": "A", "item": "Shield"}
+{"kind": "starting_equipment", "class": "Paladin", "option": "A", "item": "Longsword"}
+{"kind": "starting_equipment", "class": "Paladin", "option": "A", "item": "Javelin", "quantity": 6}
+{"kind": "starting_equipment", "class": "Paladin", "option": "A", "choose": ["Amulet", "Emblem", "Reliquary"], "note": "Holy Symbol"}
+{"kind": "starting_equipment", "class": "Paladin", "option": "A", "item": "Priest's Pack"}
+{"kind": "starting_equipment", "class": "Paladin", "option": "A", "gp": 9}
+{"kind": "starting_equipment", "class": "Paladin", "option": "B", "gp": 150}
+{"kind": "starting_equipment", "class": "Ranger", "option": "A", "item": "Studded Leather Armor"}
+{"kind": "starting_equipment", "class": "Ranger", "option": "A", "item": "Scimitar"}
+{"kind": "starting_equipment", "class": "Ranger", "option": "A", "item": "Shortsword"}
+{"kind": "starting_equipment", "class": "Ranger", "option": "A", "item": "Longbow"}
+{"kind": "starting_equipment", "class": "Ranger", "option": "A", "item": "Arrow", "quantity": 20}
+{"kind": "starting_equipment", "class": "Ranger", "option": "A", "item": "Quiver"}
+{"kind": "starting_equipment", "class": "Ranger", "option": "A", "item": "Sprig of Mistletoe", "note": "Druidic Focus"}
+{"kind": "starting_equipment", "class": "Ranger", "option": "A", "item": "Explorer's Pack"}
+{"kind": "starting_equipment", "class": "Ranger", "option": "A", "gp": 7}
+{"kind": "starting_equipment", "class": "Ranger", "option": "B", "gp": 150}
+{"kind": "starting_equipment", "class": "Rogue", "option": "A", "item": "Leather Armor"}
+{"kind": "starting_equipment", "class": "Rogue", "option": "A", "item": "Dagger", "quantity": 2}
+{"kind": "starting_equipment", "class": "Rogue", "option": "A", "item": "Shortsword"}
+{"kind": "starting_equipment", "class": "Rogue", "option": "A", "item": "Shortbow"}
+{"kind": "starting_equipment", "class": "Rogue", "option": "A", "item": "Arrow", "quantity": 20}
+{"kind": "starting_equipment", "class": "Rogue", "option": "A", "item": "Quiver"}
+{"kind": "starting_equipment", "class": "Rogue", "option": "A", "item": "Thieves' Tools"}
+{"kind": "starting_equipment", "class": "Rogue", "option": "A", "item": "Burglar's Pack"}
+{"kind": "starting_equipment", "class": "Rogue", "option": "A", "gp": 8}
+{"kind": "starting_equipment", "class": "Rogue", "option": "B", "gp": 100}
+{"kind": "starting_equipment", "class": "Sorcerer", "option": "A", "item": "Spear"}
+{"kind": "starting_equipment", "class": "Sorcerer", "option": "A", "item": "Dagger", "quantity": 2}
+{"kind": "starting_equipment", "class": "Sorcerer", "option": "A", "item": "Crystal", "note": "Arcane Focus"}
+{"kind": "starting_equipment", "class": "Sorcerer", "option": "A", "item": "Dungeoneer's Pack"}
+{"kind": "starting_equipment", "class": "Sorcerer", "option": "A", "gp": 28}
+{"kind": "starting_equipment", "class": "Sorcerer", "option": "B", "gp": 50}
+{"kind": "starting_equipment", "class": "Warlock", "option": "A", "item": "Leather Armor"}
+{"kind": "starting_equipment", "class": "Warlock", "option": "A", "item": "Sickle"}
+{"kind": "starting_equipment", "class": "Warlock", "option": "A", "item": "Dagger", "quantity": 2}
+{"kind": "starting_equipment", "class": "Warlock", "option": "A", "item": "Orb", "note": "Arcane Focus"}
+{"kind": "starting_equipment", "class": "Warlock", "option": "A", "item": "Book", "note": "occult lore"}
+{"kind": "starting_equipment", "class": "Warlock", "option": "A", "item": "Scholar's Pack"}
+{"kind": "starting_equipment", "class": "Warlock", "option": "A", "gp": 15}
+{"kind": "starting_equipment", "class": "Warlock", "option": "B", "gp": 100}
+{"kind": "starting_equipment", "class": "Wizard", "option": "A", "item": "Dagger", "quantity": 2}
+{"kind": "starting_equipment", "class": "Wizard", "option": "A", "item": "Quarterstaff", "note": "Arcane Focus"}
+{"kind": "starting_equipment", "class": "Wizard", "option": "A", "item": "Robe"}
+{"kind": "starting_equipment", "class": "Wizard", "option": "A", "other": "Spellbook"}
+{"kind": "starting_equipment", "class": "Wizard", "option": "A", "item": "Scholar's Pack"}
+{"kind": "starting_equipment", "class": "Wizard", "option": "A", "gp": 5}
+{"kind": "starting_equipment", "class": "Wizard", "option": "B", "gp": 55}
+{"kind": "starting_equipment", "background": "Acolyte", "option": "A", "item": "Calligrapher's Supplies"}
+{"kind": "starting_equipment", "background": "Acolyte", "option": "A", "item": "Book", "note": "prayers"}
+{"kind": "starting_equipment", "background": "Acolyte", "option": "A", "choose": ["Amulet", "Emblem", "Reliquary"], "note": "Holy Symbol"}
+{"kind": "starting_equipment", "background": "Acolyte", "option": "A", "item": "Parchment", "quantity": 10}
+{"kind": "starting_equipment", "background": "Acolyte", "option": "A", "item": "Robe"}
+{"kind": "starting_equipment", "background": "Acolyte", "option": "A", "gp": 8}
+{"kind": "starting_equipment", "background": "Acolyte", "option": "B", "gp": 50}
+{"kind": "starting_equipment", "background": "Criminal", "option": "A", "item": "Dagger", "quantity": 2}
+{"kind": "starting_equipment", "background": "Criminal", "option": "A", "item": "Thieves' Tools"}
+{"kind": "starting_equipment", "background": "Criminal", "option": "A", "item": "Crowbar"}
+{"kind": "starting_equipment", "background": "Criminal", "option": "A", "item": "Pouch", "quantity": 2}
+{"kind": "starting_equipment", "background": "Criminal", "option": "A", "item": "Traveler's Clothes"}
+{"kind": "starting_equipment", "background": "Criminal", "option": "A", "gp": 16}
+{"kind": "starting_equipment", "background": "Criminal", "option": "B", "gp": 50}
+{"kind": "starting_equipment", "background": "Sage", "option": "A", "item": "Quarterstaff"}
+{"kind": "starting_equipment", "background": "Sage", "option": "A", "item": "Calligrapher's Supplies"}
+{"kind": "starting_equipment", "background": "Sage", "option": "A", "item": "Book", "note": "history"}
+{"kind": "starting_equipment", "background": "Sage", "option": "A", "item": "Parchment", "quantity": 8}
+{"kind": "starting_equipment", "background": "Sage", "option": "A", "item": "Robe"}
+{"kind": "starting_equipment", "background": "Sage", "option": "A", "gp": 8}
+{"kind": "starting_equipment", "background": "Sage", "option": "B", "gp": 50}
+{"kind": "starting_equipment", "background": "Soldier", "option": "A", "item": "Spear"}
+{"kind": "starting_equipment", "background": "Soldier", "option": "A", "item": "Shortbow"}
+{"kind": "starting_equipment", "background": "Soldier", "option": "A", "item": "Arrow", "quantity": 20}
+{"kind": "starting_equipment", "background": "Soldier", "option": "A", "choose_category": ["gaming_set"], "note": "the one chosen for the tool proficiency"}
+{"kind": "starting_equipment", "background": "Soldier", "option": "A", "item": "Healer's Kit"}
+{"kind": "starting_equipment", "background": "Soldier", "option": "A", "item": "Quiver"}
+{"kind": "starting_equipment", "background": "Soldier", "option": "A", "item": "Traveler's Clothes"}
+{"kind": "starting_equipment", "background": "Soldier", "option": "A", "gp": 14}
+{"kind": "starting_equipment", "background": "Soldier", "option": "B", "gp": 50}

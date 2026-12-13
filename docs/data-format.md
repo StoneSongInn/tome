@@ -129,6 +129,7 @@ The same feature name can appear at several levels. A class's subclass feature (
 | `speed` | integer | Feet. |
 | `darkvision` | integer, optional | Feet. |
 | `creature_type` | string | E.g. "humanoid". |
+| `languages` | string[], optional | Languages every member of the species knows, beyond those every character picks. |
 | `text` | string | |
 
 A `species_variant` is a lineage, legacy or ancestry: `species` (the species' name) and `text`, the traits it adds or replaces.
@@ -141,7 +142,10 @@ A `species_variant` is a lineage, legacy or ancestry: `species` (the species' na
 | `feat` | string | The origin feat, as printed: "Magic Initiate (Cleric)". Tome links it to the feat whose name the text starts with. |
 | `skills` | string[] | |
 | `tools` | string[] | |
+| `languages` | string[], optional | Languages the background gives. |
 | `text` | string | |
+
+A class's or background's starting equipment is written as `starting_equipment` records.
 
 ### `feat` and `optional_feature`
 
@@ -193,6 +197,30 @@ The sheet rolls the first dice expression in `text` when a spell has no `cantrip
 | `strength_requirement` | integer, optional | |
 | `text` | string, optional | |
 
+### `starting_equipment`
+
+One thing in one of the starting equipment options of a class or background: "Choose A or B: (A) Greataxe, 4 Handaxes, Explorer's Pack, and 15 GP; or (B) 75 GP" is six records. It has no `name`.
+
+| Field | Type | |
+|---|---|---|
+| `class` or `background` | string | Whose option it is: give one. |
+| `option` | string | `A` to `H`. |
+| `item` | string | An item. |
+| `choose` | string[] | Or a choice of two or more items, such as the forms of a Holy Symbol. |
+| `choose_category` | string[] | Or a choice of any item of these categories (as `item`'s `category`), such as a Musical Instrument. |
+| `other` | string | Or something that isn't an item in the data, such as a Spellbook. |
+| `gp` | integer | Or gold pieces. |
+| `quantity` | integer, optional | How many of an `item` or `other`, 1 to 999; 1 if left out. |
+| `note` | string, optional | Shown beside it, such as "Arcane Focus" or "prayers". |
+
+Each record gives exactly one of `item`, `choose`, `choose_category`, `other` or `gp`.
+
+```json
+{"kind": "starting_equipment", "class": "Barbarian", "option": "A", "item": "Handaxe", "quantity": 4}
+{"kind": "starting_equipment", "class": "Cleric", "option": "A", "choose": ["Amulet", "Emblem", "Reliquary"], "note": "Holy Symbol"}
+{"kind": "starting_equipment", "class": "Barbarian", "option": "B", "gp": 75}
+```
+
 ### Short kinds
 
 `skill`: `ability` and `text`. `condition`: `text`. `weapon_mastery`: `text`. `language`: `type` (`standard` or `rare`), optional `typical_speakers` and `script`.
@@ -200,7 +228,7 @@ The sheet rolls the first dice expression in `text` when a spell has no `cantrip
 ## Checks when files are chosen
 
 - **Structure:** every record has a known `kind`, the fields listed for it, and the right types and values.
-- **References:** every name a record refers to exists: a subclass's class; a class feature's class and subclass; a species variant's species; a spell's classes; a weapon's mastery; a background's feat; a class's skill options; a class level's class.
+- **References:** every name a record refers to exists: a subclass's class; a class feature's class and subclass; a species variant's species; a spell's classes; a weapon's mastery; a background's feat; a class's skill options; a class level's class; a species' or background's languages; a starting equipment's class or background and items.
 - **JSON:** no key appears twice in one object, and nothing is nested more than 8 levels deep.
 - **Limits:** files up to 50 MiB, strings up to 50,000 bytes (UTF-8), and no control or invisible characters except the line break `\n` (tabs and carriage returns are rejected too).
 - **Where:** each problem names the file and the line (`.jsonl`) or record number (`.json`).
