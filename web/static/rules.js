@@ -82,7 +82,9 @@ const Rules = (() => {
       opt("spellcasting_ability", T.ability), opt("text", T.string)],
     class_feature: [req("class", T.string), opt("subclass", T.string), between(req("level", T.int), 1, 20), opt("text", T.string)],
     species: [oneOf(opt("size", T.string), ...sortedKeys(SIZES)), opt("speed", T.int), opt("darkvision", T.int),
-      opt("creature_type", T.string), opt("languages", T.strings), opt("text", T.string)],
+      opt("creature_type", T.string), opt("languages", T.strings),
+      // Skills of the player's choice, and a feat of a category (the Human's Skillful and Versatile).
+      between(opt("skill_count", T.int), 1, 18), oneOf(opt("feat_category", T.string), ...FEAT_CATEGORY), opt("text", T.string)],
     species_variant: [req("species", T.string), opt("text", T.string)],
     background: [opt("ability_scores", T.abilities), opt("feat", T.string), opt("skills", T.strings), opt("tools", T.strings),
       opt("languages", T.strings),
@@ -668,7 +670,7 @@ const Rules = (() => {
     skills: ["name", "ability", "text", "source"],
     conditions: ["name", "text", "source"],
     languages: ["name", "type", "typical_speakers", "script", "source"],
-    species: ["name", "size", "speed", "darkvision", "creature_type", "languages", "text", "source"],
+    species: ["name", "size", "speed", "darkvision", "creature_type", "languages", "skill_count", "feat_category", "text", "source"],
     species_variants: ["species", "name", "text", "source"],
     backgrounds: ["name", "abilities", "feat", "feat_ref", "skills", "tools", "languages", "text", "source"],
     feats: ["name", "category", "repeatable", "prerequisite", "ability_text", "spell_cantrips", "spell_count", "spell_level", "spell_lists",
@@ -715,7 +717,7 @@ const Rules = (() => {
       case "language": Object.assign(out, { type: s("type"), typical_speakers: s("typical_speakers"), script: s("script") }); break;
       case "species":
         Object.assign(out, { size: code(SIZES, "size"), speed: s("speed"), darkvision: s("darkvision"), creature_type: s("creature_type"),
-          languages: list("languages") });
+          languages: list("languages"), skill_count: f.skill_count ?? 0, feat_category: s("feat_category") });
         break;
       case "species_variant": out.species = f.species; break;
       case "background":
@@ -877,7 +879,7 @@ const Rules = (() => {
     const ref = !records.length ? { empty: true } : {
       skills: sorted("skills", "name").map((r) => pick(r, "name", "ability")),
       species: sorted("species", "name").map((s) => ({
-        ...pick(s, "name", "size", "speed", "darkvision", "languages"),
+        ...pick(s, "name", "size", "speed", "darkvision", "languages", "skill_count", "feat_category"),
         variants: sorted("species_variants", "name").filter((v) => v.species === s.name).map((v) => v.name),
       })),
       classes: sorted("classes", "name").map((c) => ({

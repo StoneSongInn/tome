@@ -11,7 +11,7 @@ On the start screen, choose rules data, type a name and press **Make a character
 ![The ability scores step: standard array, with the background's +2 and +1](images/wizard.png)
 
 1. **Class:** hit die, saving throws, armor and spellcasting at a glance, with the class's rules text on demand. Then the level, the subclass once the level reaches it (level 3 in the SRD), and optionally a second and third class with their levels.
-2. **Origin:** background (its ability increases, skills, tool and origin feat), species, lineage and size where the species has them, and two languages.
+2. **Origin:** background (its ability increases, skills, tool and origin feat), species, lineage and size where the species has them, and two languages. A species that gives a skill or a feat of your choice (the Human's Skillful and Versatile) asks for them here.
 3. **Ability scores:** the standard array, point buy (with the points left), rolls (4d6, dropping the lowest, rolled in the page) or scores typed in. Then the background's +2 and +1, or +1 to all three.
 4. **Feats and hit points:** shown above level 1, or when level 1 grants a feat (a Fighter's Fighting Style). A feat for each level that grants one, with the abilities its increases raise, and hit points fixed or rolled.
 5. **Skills:** the class's picks, with the background's skills already counted, a skill from a later class that gives one, and weapons to master for classes with Weapon Mastery.
@@ -85,6 +85,9 @@ The same Fighter at level 5, with two levels of Rogue (character level 7):
 | `feat_list` | class | When the origin feat grants spells and the background doesn't name its list ("Magic Initiate (Cleric)" does): the class list they come from. |
 | `feat_ability` | ability | The ability the origin feat's spells are cast with, when it offers a choice (Magic Initiate: `int`, `wis` or `cha`). |
 | `feat_cantrips`, `feat_spells` | names | The origin feat's cantrips and spells, as many as it grants, from its list at its spell level. |
+| `species_skills` | names | When the species gives skills of your choice (the Human's Skillful): any skill the character doesn't already have. |
+| `species_feat` | name | When the species gives a feat (the Human's Versatile: an Origin feat). A feat that can't be repeated can't also be the background's. Skilled's three proficiencies of your choice are added on the sheet. |
+| `species_feat_list`, `species_feat_ability`, `species_feat_cantrips`, `species_feat_spells` | | The species feat's spells, the same way as the origin feat's. Magic Initiate taken twice needs a different list each time. |
 | `player`, `alignment`, `deity`, `personality`, `ideals`, `bonds`, `flaws`, `appearance`, `backstory`, `notes` | text | Optional. |
 
 ## What it works out

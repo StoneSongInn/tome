@@ -43,6 +43,8 @@ def test_make_a_fighter_step_by_step(wizard, page):
     assert "origin feat Savage Attacker" in text(page, ".wiz-info")
     field(page, "Species").select_option("Human")
     field(page, "Size").select_option("medium")
+    page.locator("#wiz-species-traits label.wiz-choice:has(b:text-is('History')) input").check()  # Skillful
+    field(page, "Origin feat").select_option("Skilled")  # Versatile
     tick(page, "Dwarvish")
     tick(page, "Giant")
     nxt(page)
@@ -83,6 +85,8 @@ def test_make_a_fighter_step_by_step(wizard, page):
     assert summary["Character"] == "Warden of the Road: Human Fighter 1, Soldier"
     assert summary["Hit points"] == "12"
     assert summary["Feats"] == "Great Weapon Fighting"
+    assert summary["Origin feat"] == "Savage Attacker, Skilled"
+    assert "History" in summary["Skills"]
     assert "Arrow ×20" in summary["Equipment"]
     page.click("#wiz-create-save")
     page.wait_for_selector(".layout:not([hidden])")
@@ -173,6 +177,8 @@ def test_a_multiclass_character_above_level_1(wizard, page):
     field(page, "Background").select_option("Soldier")
     field(page, "Species").select_option("Human")
     field(page, "Size").select_option("medium")
+    page.locator("#wiz-species-traits label.wiz-choice:has(b:text-is('History')) input").check()  # Skillful
+    field(page, "Origin feat").select_option("Skilled")  # Versatile
     tick(page, "Dwarvish")
     tick(page, "Giant")
     nxt(page)
@@ -235,6 +241,31 @@ def test_a_level_5_caster_and_its_feat(wizard, page):
     field(page, "Wizard level").select_option("2")
     assert "cleared" in page.inner_text(".toast") and "feats" in page.inner_text(".toast")
     assert page.locator("#wizard select:has(option:text('Evoker'))").count() == 0  # below level 3
+
+
+def test_a_human_with_magic_initiate_as_its_versatile_feat(wizard, page):
+    tick(page, "Fighter")
+    nxt(page)
+    field(page, "Background").select_option("Soldier")
+    field(page, "Species").select_option("Human")
+    traits = page.locator("#wiz-species-traits")
+    assert "Choose 1 skill" in traits.inner_text()
+    assert traits.locator("label.wiz-choice:has(b:text-is('Athletics'))").count() == 0  # the Soldier gives it
+    field(page, "Origin feat").select_option("Magic Initiate")
+    assert "Choose Magic Initiate's spells on the Spells step." in traits.inner_text()
+    page.click("#wizard .wiz-steps button:text('Spells')")
+    feat = page.locator("#wiz-species-feat-spells")
+    assert "Magic Initiate (from Human)" in feat.locator("legend").inner_text()
+    feat.locator("label.wiz-field:has(> span:text-is('Spell list')) select").select_option("Druid")
+    feat.locator("label.wiz-field:has(> span:text-is('Spellcasting ability')) select").select_option("wis")
+    for name in ["Druidcraft", "Guidance", "Goodberry"]:
+        feat.locator(f"label.wiz-choice:has(b:text-is('{name}')) input").check()
+    page.click("#wizard .wiz-steps button:text('Review')")
+    problems = text(page, ".wiz-problems") if page.locator(".wiz-problems").count() else ""
+    assert "species_feat" not in problems and "species_skills: choose 1 skill for Human" in problems
+    page.click("#wizard .wiz-steps button:text('Origin')")
+    field(page, "Origin feat").select_option("Alert")
+    assert "species feat list" in page.inner_text(".toast")
 
 
 def test_review_lists_what_is_missing_and_goes_there(wizard, page):

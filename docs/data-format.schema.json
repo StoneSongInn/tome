@@ -927,6 +927,34 @@
             }
           ]
         },
+        "skill_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 18
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "feat_category": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "origin",
+                "general",
+                "fighting_style",
+                "epic_boon"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "text": {
           "anyOf": [
             {
