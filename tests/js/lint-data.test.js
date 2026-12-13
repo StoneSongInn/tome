@@ -79,3 +79,9 @@ test("the schema makes a feat's spell fields go together", () => {
   assert.deepEqual(feat.dependentRequired.spell_cantrips, ["spell_lists", "spell_abilities"]);
   assert.deepEqual(feat.properties.spell_free_cast.anyOf[0].enum, ["long", "short"]);
 });
+
+test("the lint reports a pact caster with slots at two levels", () => {
+  const text = '{"kind":"source","title":"B","license":"x"}\n{"kind":"class","name":"Hexer","hit_die":8,"spellcasting_ability":"cha","caster_progression":"pact"}\n'
+    + '{"kind":"class_level","class":"Hexer","level":1,"slots_1":1}\n{"kind":"class_level","class":"Hexer","level":5,"slots_3":2}\n';
+  assert.match(Lint.problems([{ name: "b.jsonl", data: bytes(text) }]).join("\n"), /b\.jsonl:4: Hexer is a pact caster.*at level 5 it has slots of levels 1 and 3/);
+});

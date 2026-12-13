@@ -2599,8 +2599,13 @@ function spellSlots() {
   const warlock = cs.find((c) => c.progression === "pact");
   let pact = null;
   if (warlock) {
+    // From the class's rows in the rules data (all one slot level), or else
+    // the SRD Warlock's table: 1 to 4 slots at half the level, at most 5th.
     const l = warlock.level;
-    pact = { count: l >= 17 ? 4 : l >= 11 ? 3 : l >= 2 ? 2 : 1, level: Math.min(5, Math.ceil(l / 2)), warlockLevel: l };
+    const row = classRef(warlock.class)?.spell_slots?.[l - 1] || [];
+    const at = row.findIndex((n) => n > 0);
+    pact = at >= 0 ? { count: row[at], level: at + 1, warlockLevel: l, className: warlock.class, fromData: true }
+      : { count: l >= 17 ? 4 : l >= 11 ? 3 : l >= 2 ? 2 : 1, level: Math.min(5, Math.ceil(l / 2)), warlockLevel: l, className: warlock.class, fromData: false };
   }
   return { slots, pact, casterLevel, rows };
 }
@@ -2676,9 +2681,11 @@ function renderSpellcasting() {
     const used = Math.min(state.spell_slots[0] || 0, pact.count);
     grid.append(explain(h("div", { class: "slot" }, `Pact · ${ordinal(pact.level)} level`,
       pips(pact.count, used, (u) => { state.spell_slots[0] = u; markDirty(); renderSpellcasting(); }, "Spent pact slots")), () => ({
-      title: "Pact Magic slots", formula: `Warlock table at level ${pact.warlockLevel}`,
+      title: "Pact Magic slots", formula: `${pact.className} table at level ${pact.warlockLevel}`,
       rows: [["Slots", pact.count], ["Slot level", pact.level]],
-      notes: ["All pact slots are the same level. They come back on a short or long rest."],
+      notes: ["All pact slots are the same level. They come back on a short or long rest.",
+        pact.fromData ? `From the ${pact.className} rows of the rules data.`
+          : `The rules data gives no slots for ${pact.className}, so these follow the SRD Warlock: 1 slot, 2 from level 2, 3 from 11, 4 from 17, at half the level rounded up (at most 5th).`],
     })));
   }
   $("#slots").replaceChildren(grid.children.length ? grid : h("p", { class: "empty-note" }, "No spell slots."));

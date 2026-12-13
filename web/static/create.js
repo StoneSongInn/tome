@@ -107,8 +107,8 @@ const Create = (() => {
     const slots = cls?.spell_slots?.[level - 1] || [];
     let maxSpell = 0;
     slots.forEach((n, i) => { if (n > 0) maxSpell = i + 1; });
-    // Pact slots aren't in the data: their level is half the class level, rounded up, up to 5 (as the sheet works it out).
-    if (cls?.caster_progression === "pact") maxSpell = Math.min(5, Math.ceil(level / 2));
+    // Pact slots without data: their level is half the class level, rounded up, up to 5 (as the sheet works it out).
+    if (cls?.caster_progression === "pact" && !maxSpell) maxSpell = Math.min(5, Math.ceil(level / 2));
     let masteries = 0;
     for (const [lvl, n] of Object.entries(cls?.weapon_masteries || {})) if (Number(lvl) <= level) masteries = Math.max(masteries, n);
     return { cantrips: cls?.cantrips?.[level - 1] || 0, prepared: cls?.prepared_spells?.[level - 1] || 0, maxSpell, masteries };
