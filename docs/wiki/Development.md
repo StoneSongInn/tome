@@ -10,6 +10,7 @@ web/static/              sheet.js and sheet.css, rules.js (reading and checking 
                          whatif.js
 scripts/build.js         inlines everything into dist/tome.html (Node, no dependencies)
 scripts/lint-data.js     checks, fixes and converts rules data files
+scripts/make-sheet.js    makes sheet files from character choices
 scripts/wiki.js          builds this wiki from docs/wiki/ and the repository's docs
 docs/data-format.md      the rules data format
 docs/wiki/               this wiki's pages and images
