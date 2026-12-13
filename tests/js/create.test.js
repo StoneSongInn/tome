@@ -17,6 +17,7 @@ const FIGHTER = {
   skills: ["Perception", "Survival"], masteries: ["Greatsword", "Longbow", "Flail"], languages: ["Dwarvish", "Giant"],
   class_equipment: "A", background_equipment: "A", equipment_picks: ["Playing Cards"], feats: ["Defense"],
   species_skills: ["History"], species_feat: "Skilled", // the Human's Skillful and Versatile
+  species_feat_proficiencies: ["Medicine", "Nature", "Cook's Utensils"], // Skilled's three
 };
 const problems = (changes) => Create.problems({ ...FIGHTER, ...changes }, srd).join("\n");
 
@@ -29,7 +30,7 @@ test("a level 1 fighter, as the SRD makes one", () => {
   assert.equal(c.current_hp, 12);
   assert.deepEqual(c.classes, [{ class: "Fighter", subclass: "", level: 1 }]);
   assert.deepEqual(c.saves, ["str", "con"]);
-  assert.deepEqual(c.skills.map((s) => s.skill), ["Athletics", "Intimidation", "Perception", "Survival", "History"]);
+  assert.deepEqual(c.skills.map((s) => s.skill), ["Athletics", "Intimidation", "Perception", "Survival", "History", "Medicine", "Nature"]);
   const prof = (kind) => c.proficiencies.filter((p) => p.kind === kind).map((p) => p.name);
   assert.deepEqual(prof("armor"), ["Light", "Medium", "Heavy", "Shield"]);
   assert.deepEqual(prof("language"), ["Common", "Dwarvish", "Giant"]);
@@ -349,7 +350,7 @@ test("the Human's Skillful and Versatile", () => {
 
 test("Magic Initiate as the Human's feat: its own list, ability and spells", () => {
   const acolyte = { ...FIGHTER, background: "Acolyte", plus_2: "wis", plus_1: ["int"], skills: ["Athletics", "Perception"], equipment_picks: ["Amulet"],
-    feat_ability: "wis", feat_cantrips: ["Guidance", "Sacred Flame"], feat_spells: ["Bless"], species_skills: ["History"], species_feat: "Magic Initiate" };
+    feat_ability: "wis", feat_cantrips: ["Guidance", "Sacred Flame"], feat_spells: ["Bless"], species_skills: ["History"], species_feat: "Magic Initiate", species_feat_proficiencies: undefined };
   const p = (changes) => Create.problems({ ...acolyte, ...changes }, srd).join("\n");
   assert.match(p({}), /species_feat_list: choose the spell list for Magic Initiate \(Cleric, Druid, Wizard\)/);
   assert.match(p({ species_feat_list: "Cleric", species_feat_ability: "int", species_feat_cantrips: ["Light", "Thaumaturgy"], species_feat_spells: ["Command"] }),
@@ -437,4 +438,44 @@ test("level up raises limited uses, adds new ones and keeps what's spent", () =>
   const o = Create.levelOptions(bard, srd, "Bard");
   const five = Create.levelUp(bard, { class: "Bard", cantrips: o.cantrips.from.slice(0, o.cantrips.count), spells: o.spells.from.slice(0, o.spells.count) }, srd);
   assert.ok(five.changes.includes("Bardic Inspiration: back on a short rest"));
+});
+
+// ---------------------------------------------------------------- proficiencies of your choice
+test("Skilled: three skills or tools of your choice", () => {
+  assert.deepEqual(Create.options(srd).proficiencyChoice("Skilled", ["Athletics"]).count, 3);
+  assert.ok(!Create.options(srd).proficiencyChoice("Skilled", ["Athletics"]).from.includes("Athletics"));
+  assert.equal(Create.options(srd).proficiencyChoice("Alert"), null);
+  const c = Create.character(FIGHTER, srd);
+  assert.ok(c.skills.some((s) => s.skill === "Nature") && c.proficiencies.some((p) => p.kind === "tool" && p.name === "Cook's Utensils"));
+  const p = (v) => Create.problems({ ...FIGHTER, species_feat_proficiencies: v }, srd).join("\n");
+  assert.match(p(undefined), /species_feat_proficiencies: choose 3 skills or tools for Skilled; you chose 0/);
+  assert.match(p(["Medicine", "Nature"]), /choose 3 skills or tools for Skilled; you chose 2/);
+  assert.match(p(["Medicine", "Nature", "Athletics"]), /the character already has Athletics; choose another/); // the Soldier's
+  assert.match(p(["Medicine", "Nature", "History"]), /the character already has History/); // the Human's Skillful
+  assert.match(p(["Medicine", "Medicine", "Nature"]), /Medicine is listed twice/);
+  assert.match(p(["Medicine", "Nature", "Lockpicks"]), /"Lockpicks" isn't a skill or tool in the rules data/);
+  assert.match(Create.problems({ ...FIGHTER, feat_proficiencies: ["Arcana"] }, srd).join("\n"), /feat_proficiencies: Soldier's origin feat gives no proficiencies of your choice/);
+  // The example picks them when it chooses Skilled.
+  const ex = Create.example("Fighter", { ...srd, ref: { ...srd.ref, species: srd.ref.species.filter((s) => s.name === "Human"),
+    feats: srd.ref.feats.filter((f) => f.category !== "Origin" || f.name === "Skilled" || f.name === "Magic Initiate") } });
+  assert.equal(ex.species_feat, "Skilled");
+  assert.equal(ex.species_feat_proficiencies.length, 3);
+});
+
+test("a feat at level up that gives proficiencies of your choice", () => {
+  const extra = '{"kind":"source","title":"Test","license":"MIT"}\n{"kind":"feat","name":"Well Travelled","category":"general","prerequisite":"Level 4+","proficiency_choices":2}\n';
+  const built = Rules.build(Rules.load([file("tests/data/srd-5.2.1.jsonl"), { name: "t.jsonl", data: Buffer.from(extra) }]));
+  const three = Create.character({ ...FIGHTER, level: 3, subclass: "Champion" }, built);
+  const masteries = Create.levelOptions(three, built, "Fighter").masteries.from.slice(0, 1);
+  const up = (proficiencies) => Create.levelUp(three, { class: "Fighter", feat: "Well Travelled", proficiencies, masteries }, built);
+  assert.match(up(undefined).problems.join("\n"), /proficiencies: choose 2 skills or tools for Well Travelled; you chose 0/);
+  assert.match(up(["Arcana", "Perception"]).problems.join("\n"), /the character already has Perception/);
+  const ok = up(["Arcana", "Thieves' Tools"]);
+  assert.deepEqual(ok.problems, []);
+  assert.ok(ok.changes.includes("Proficiencies from Well Travelled: Arcana, Thieves' Tools"), ok.changes.join("; "));
+  assert.ok(ok.character.skills.some((s) => s.skill === "Arcana") && ok.character.proficiencies.some((p) => p.name === "Thieves' Tools"));
+  assert.match(Create.levelUp(three, { class: "Fighter", feat: "Ability Score Improvement", improvements: ["str", "str"], proficiencies: ["Arcana"], masteries }, built).problems.join("\n"),
+    /proficiencies: Ability Score Improvement gives no proficiencies of your choice/);
+  assert.match(Create.levelUp(Create.character(FIGHTER, built), { class: "Fighter", proficiencies: ["Arcana"] }, built).problems.join("\n"),
+    /proficiencies: only with a feat that gives proficiencies of your choice/);
 });

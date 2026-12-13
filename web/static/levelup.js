@@ -104,7 +104,7 @@ return function openLevelUp() {
       const inc = L.feat ? Create.options(built).increases(L.feat) : { count: 0, from: [] };
       const raises = listOf("improvements");
       out.push(h("fieldset", { class: "wiz-group" }, h("legend", {}, `${lv.feat.categoryName} feat`),
-        select("Feat", lv.feat.from, L.feat, (v) => { set("feat", v); set("improvements", null); render(); }),
+        select("Feat", lv.feat.from, L.feat, (v) => { set("feat", v); set("improvements", null); set("proficiencies", null); render(); }),
         inc.count ? h("div", { class: "wiz-row lu-raises" }, ...Array.from({ length: inc.count }, (_, j) =>
           select("+1", inc.from.map((a) => [a, `${ABILITY_LABEL[a]} (${state[a]})`]), raises[j], (v) => {
             const next = Array.from({ length: inc.count }, (_, i) => (i === j ? v : raises[i]) || null);
@@ -113,6 +113,15 @@ return function openLevelUp() {
         inc.count === 2 ? h("p", { class: "hint" }, "Choose the same ability twice for +2.") : null,
         L.feat && OFFLINE?.refs?.[`feats/${lc(L.feat)}`]?.text
           ? h("details", { class: "wiz-text" }, h("summary", {}, "Rules text"), h("div", {}, OFFLINE.refs[`feats/${lc(L.feat)}`].text)) : null));
+      // Skills or tools of your choice the feat gives (Skilled).
+      const known = [...state.skills.map((s) => s.skill), ...state.proficiencies.filter((p) => p.kind === "tool").map((p) => p.name)];
+      const pc = L.feat ? Create.options(built).proficiencyChoice(L.feat, known) : null;
+      if (pc) {
+        const n = pc.count, got = listOf("proficiencies").length;
+        out.push(h("fieldset", { class: "wiz-group lu-proficiencies" }, h("legend", {}, `${pc.feat}: proficiencies`),
+          h("p", { class: got === n ? "hint" : "hint warn-soft" }, `Choose ${n} skill${n === 1 ? "" : "s"} or tool${n === 1 ? "" : "s"}: ${got} chosen.`),
+          h("div", { class: "wiz-grid lu-scroll" }, ...pc.from.map((x) => check(x, listOf("proficiencies").includes(x), x, (e) => { toggle("proficiencies", x, e.target.checked); render(); })))));
+      }
     }
     out.push(many("cantrips", lv.cantrips, "New cantrips", "cantrip"));
     // The new spell level first: those are what the level adds.

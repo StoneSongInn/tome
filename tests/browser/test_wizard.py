@@ -45,6 +45,8 @@ def test_make_a_fighter_step_by_step(wizard, page):
     field(page, "Size").select_option("medium")
     page.locator("#wiz-species-traits label.wiz-choice:has(b:text-is('History')) input").check()  # Skillful
     field(page, "Origin feat").select_option("Skilled")  # Versatile
+    for name in ["Medicine", "Nature", "Cook's Utensils"]:  # Skilled's three
+        page.locator(f"#wiz-species-traits .wiz-prof-picks label.wiz-choice:has(b:text-is(\"{name}\")) input").check()
     tick(page, "Dwarvish")
     tick(page, "Giant")
     nxt(page)
@@ -87,6 +89,7 @@ def test_make_a_fighter_step_by_step(wizard, page):
     assert summary["Feats"] == "Great Weapon Fighting"
     assert summary["Origin feat"] == "Savage Attacker, Skilled"
     assert "History" in summary["Skills"]
+    assert "Medicine" in summary["Skills"] and "Cook's Utensils" in summary["Tools"]
     assert "Arrow ×20" in summary["Equipment"]
     page.click("#wiz-create-save")
     page.wait_for_selector(".layout:not([hidden])")
@@ -179,6 +182,8 @@ def test_a_multiclass_character_above_level_1(wizard, page):
     field(page, "Size").select_option("medium")
     page.locator("#wiz-species-traits label.wiz-choice:has(b:text-is('History')) input").check()  # Skillful
     field(page, "Origin feat").select_option("Skilled")  # Versatile
+    for name in ["Medicine", "Nature", "Cook's Utensils"]:  # Skilled's three
+        page.locator(f"#wiz-species-traits .wiz-prof-picks label.wiz-choice:has(b:text-is(\"{name}\")) input").check()
     tick(page, "Dwarvish")
     tick(page, "Giant")
     nxt(page)
@@ -266,6 +271,25 @@ def test_a_human_with_magic_initiate_as_its_versatile_feat(wizard, page):
     page.click("#wizard .wiz-steps button:text('Origin')")
     field(page, "Origin feat").select_option("Alert")
     assert "species feat list" in page.inner_text(".toast")
+
+
+def test_skilled_asks_for_three_skills_or_tools(wizard, page):
+    tick(page, "Fighter")
+    nxt(page)
+    field(page, "Background").select_option("Soldier")
+    field(page, "Species").select_option("Human")
+    field(page, "Origin feat").select_option("Skilled")
+    traits = page.locator("#wiz-species-traits")
+    assert "Choose 3 skills or tools for Skilled: 0 chosen." in traits.inner_text()
+    assert traits.locator("label.wiz-choice:has(b:text-is('Athletics'))").count() == 0  # the Soldier's
+    assert traits.locator(".wiz-prof-picks label.wiz-choice:has(b:text-is('History'))").count() == 1
+    traits.locator(".wiz-grid:not(.wiz-prof-picks) label.wiz-choice:has(b:text-is('History')) input").check()  # Skillful takes History...
+    assert traits.locator(".wiz-prof-picks label.wiz-choice:has(b:text-is('History'))").count() == 0  # ...so Skilled no longer offers it
+    for name in ["Medicine", "Nature", "Thieves' Tools"]:
+        traits.locator(f".wiz-prof-picks label.wiz-choice:has(b:text-is(\"{name}\")) input").check()
+    assert "Choose 3 skills or tools for Skilled: 3 chosen." in traits.inner_text()
+    field(page, "Origin feat").select_option("Alert")
+    assert "species feat proficiencies" in page.inner_text(".toast")
 
 
 def test_review_lists_what_is_missing_and_goes_there(wizard, page):
