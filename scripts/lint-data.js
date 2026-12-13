@@ -208,7 +208,7 @@ function schema() {
   for (const [kind, fields] of Object.entries(KINDS)) {
     const named = !NAMELESS.has(kind);
     $defs[kind] = {
-      description: `A ${kind} record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md`,
+      description: `A ${kind} record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md`,
       type: "object",
       additionalProperties: false,
       required: ["kind", ...(named ? ["name"] : []), ...fields.filter((f) => f.required).map((f) => f.name)],
@@ -236,7 +236,7 @@ function schema() {
   }
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",
-    $id: "https://github.com/ashahide/tome/raw/main/docs/data-format.schema.json",
+    $id: "https://github.com/StoneSongInn/tome/raw/main/docs/data-format.schema.json",
     title: `Tome rules data (format ${Rules.FORMAT_VERSION})`,
     description: "A .json file of Tome rules data: an array of records. Made by scripts/lint-data.js --schema from web/static/rules.js.",
     type: "array",

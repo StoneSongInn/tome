@@ -20,7 +20,7 @@ const { rewriteLinks } = require("./md-links.js");
 
 const root = path.join(__dirname, "..");
 const out = path.resolve(process.argv[2] || path.join(root, "build", "wiki"));
-const repo = process.env.GITHUB_REPOSITORY || "ashahide/tome";
+const repo = process.env.GITHUB_REPOSITORY || "StoneSongInn/tome";
 const blob = (p) => `https://github.com/${repo}/blob/main/${p}`;
 const wikiURL = `https://github.com/${repo}/wiki`;
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");

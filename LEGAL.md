@@ -44,4 +44,4 @@ Tome is written and maintained by one person, in a personal capacity. Any views,
 
 ## Concerns
 
-If you believe anything in this project goes beyond what the applicable licenses and policies allow, please [open an issue](https://github.com/ashahide/tome/issues). Concerns will be answered and corrections made promptly, and any material in question will be removed.
+If you believe anything in this project goes beyond what the applicable licenses and policies allow, please [open an issue](https://github.com/StoneSongInn/tome/issues). Concerns will be answered and corrections made promptly, and any material in question will be removed.
