@@ -35,7 +35,7 @@ const SPLITS = [
   { page: "Data-format-rules-text", title: "Rules text", starts: ["### Rules text"] },
   { page: "Data-format-sources", title: "Sources", starts: ["### `source`: required, once per file"] },
   { page: "Data-format-classes", title: "Classes", starts: ["### `class`"] },
-  { page: "Data-format-species-and-backgrounds", title: "Species and backgrounds", starts: ["### `species` and `species_variant`"] },
+  { page: "Data-format-species-and-backgrounds", title: "Species and backgrounds", starts: ["### `species`, `species_variant` and `species_trait`"] },
   { page: "Data-format-feats", title: "Feats and optional features", starts: ["### `feat` and `optional_feature`"] },
   { page: "Data-format-spells", title: "Spells", starts: ["### `spell`"] },
   { page: "Data-format-items", title: "Items, equipment and short kinds", starts: ["### `item`"] },

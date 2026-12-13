@@ -25,7 +25,7 @@ A sheet uses the files chosen on Tome's start screen, or with **Rules data** in 
 
 Every record has a `kind` and, except `source` and `class_level`, a `name`. Fields not listed for a kind are an error, so typos are caught rather than ignored.
 
-**Required fields** are only these: `title` and `license` for `source`; `hit_die` for `class`; `class` and `level` for `class_level`; `class` for `subclass`; `class` and `level` for `class_feature`; `species` for `species_variant`; `feature_type` for `optional_feature`; `level` for `spell`; `category` for `item`; `ability` for `skill`. Every other field, `text` included, can be left out or set to `null`.
+**Required fields** are only these: `title` and `license` for `source`; `hit_die` for `class`; `class` and `level` for `class_level`; `class` for `subclass`; `class` and `level` for `class_feature`; `species` for `species_variant` and `species_trait`; `feature_type` for `optional_feature`; `level` for `spell`; `category` for `item`; `ability` for `skill`. Every other field, `text` included, can be left out or set to `null`.
 
 Names are written as they should be displayed ("Fire Bolt"). Tome matches them ignoring case, spacing and punctuation, so a character's "fire bolt" finds "Fire Bolt".
 
@@ -157,14 +157,14 @@ The same feature name can appear at several levels. A class's subclass feature (
 
 #### Limited uses
 
-A `class_feature` or a `feat` with uses that run out and come back on a rest (Rage, Channel Divinity, Boon of Fate) says how many with exactly one of these:
+A `class_feature`, a `feat` or a `species_trait` with uses that run out and come back on a rest (Rage, Boon of Fate, Breath Weapon) says how many with exactly one of these:
 
 | Field | Type | |
 |---|---|---|
-| `uses` | object | Uses by level: `{"1": 2, "3": 3}` is 2 from level 1 and 3 from level 3. The class's level for a class feature; the character's level for a feat. |
+| `uses` | object | Uses by level: `{"1": 2, "3": 3}` is 2 from level 1 and 3 from level 3. The class's level for a class feature; the character's level for a feat or a species trait. |
 | `uses_ability` | ability | As many as this ability's modifier, at least 1 (Bardic Inspiration: `cha`). |
 | `uses_proficiency` | boolean | As many as the proficiency bonus. |
-| `uses_per_level` | integer | So many for each level of the class, 1–20 (Focus Points: 1; Lay on Hands' pool: 5). |
+| `uses_per_level` | integer | So many for each level of the class (of the character, for a feat or species trait), 1–20 (Focus Points: 1; Lay on Hands' pool: 5). |
 
 And with them:
 
@@ -174,13 +174,13 @@ And with them:
 | `uses_short_from` | integer, optional | The class level from which they come back on a short rest too (Bardic Inspiration: 5, for Font of Inspiration). |
 | `uses_name` | string, optional | What the uses are called, when it isn't the feature's name ("Focus Points" for Monk's Focus). |
 
-When a feature appears at several levels (Action Surge at 2 and 17), give the uses on its first record, with every step. The sheet's Resources page reads them; for a feature without them it falls back to its own SRD table. Species traits (Breath Weapon) have no records of their own, so the sheet still knows the SRD's.
+When a feature appears at several levels (Action Surge at 2 and 17), give the uses on its first record, with every step. The sheet's Resources page reads them; for a feature or trait without them it falls back to its own SRD table. A species trait's uses go on a `species_trait` record (see [species](#species-species_variant-and-species_trait)).
 
 ```json
 {"kind":"class_feature","name":"Rage","class":"Barbarian","level":1,"uses":{"1":2,"3":3,"6":4,"12":5,"17":6},"uses_reset":"short-one"}
 ```
 
-### `species` and `species_variant`
+### `species`, `species_variant` and `species_trait`
 
 | `species` field | Type | |
 |---|---|---|
@@ -194,6 +194,13 @@ When a feature appears at several levels (Action Surge at 2 and 17), give the us
 | `text` | string | |
 
 A `species_variant` is a lineage, legacy or ancestry: `species` (the species' name) and `text`, the traits it adds or replaces.
+
+A `species_trait` gives a trait of the species [limited uses](#limited-uses): `name` (the trait, as the species' or a lineage's text names it), `species`, an optional `level` (the character level it starts at, 1–20; Large Form: 5), and the uses fields. Only traits with uses need a record; the species' `text` still describes them. A species can have several.
+
+```json
+{"kind":"species_trait","name":"Breath Weapon","species":"Dragonborn","uses_proficiency":true,"uses_reset":"long"}
+{"kind":"species_trait","name":"Large Form","species":"Goliath","level":5,"uses":{"5":1},"uses_reset":"long"}
+```
 
 ### `background`
 
