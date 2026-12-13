@@ -479,3 +479,97 @@ test("a feat at level up that gives proficiencies of your choice", () => {
   assert.match(Create.levelUp(Create.character(FIGHTER, built), { class: "Fighter", proficiencies: ["Arcana"] }, built).problems.join("\n"),
     /proficiencies: only with a feat that gives proficiencies of your choice/);
 });
+
+// ---------------------------------------------------------------- the choices kept
+test("a character keeps the choices it was made and levelled with", () => {
+  const c = Create.character({ ...FIGHTER, backstory: "Walked the roads.", notes: "  " }, srd);
+  const { name: _name, ...mechanical } = FIGHTER;
+  assert.deepEqual(c.build, { choices: mechanical, levels: [] }); // no name or free text
+  const two = up(c, { class: "fighter", hp_method: "rolled", hp_roll: 7 }).character;
+  assert.deepEqual(two.build.levels, [{ class: "Fighter", hp_method: "rolled", hp_roll: 7 }]);
+  const three = up(two, { class: "Fighter", subclass: "Champion" }).character;
+  assert.deepEqual(three.build.levels.map((l) => l.subclass ?? null), [null, "Champion"]);
+  assert.equal(two.build.levels.length, 1); // the character given is unchanged
+  // A sheet without its creation choices can't be rebuilt: level up doesn't start a record.
+  const { build: _build, ...byHand } = c;
+  assert.equal(up(byHand, { class: "Fighter" }).character.build, undefined);
+});
+
+// ---------------------------------------------------------------- rebuilding and comparing
+// Level a character up to a level, taking the first of everything, and
+// Ability Score Improvements (or a feat's increases) to its lowest score.
+function climb(c, cls, to, built = srd) {
+  while (c.classes.reduce((n, x) => n + x.level, 0) < to) {
+    const o = Create.levelOptions(c, built, cls);
+    const choices = { class: cls };
+    if (o.subclasses.length) choices.subclass = o.subclasses[0];
+    if (o.feat) {
+      choices.feat = o.feat.from.includes("Ability Score Improvement") ? "Ability Score Improvement" : o.feat.from[0];
+      const inc = Create.options(built).increases(choices.feat);
+      const low = inc.from.slice().sort((a, b) => c[a] - c[b])[0];
+      if (inc.count) choices.improvements = Array(inc.count).fill(low);
+    }
+    for (const k of ["cantrips", "spells", "masteries", "skill"]) if (o[k].count) choices[k] = o[k].from.slice(0, o[k].count);
+    const r = Create.levelUp(c, choices, built);
+    assert.deepEqual(r.problems, [], `${cls} to ${c.classes.reduce((n, x) => n + x.level, 1)}`);
+    c = r.character;
+  }
+  return c;
+}
+const differences = (c, built = srd) => {
+  const r = Create.rebuild(c, built);
+  assert.deepEqual(r.problems, []);
+  return Create.compare(c, r.character, built).map((d) => d.text);
+};
+
+test("a character made and levelled up rebuilds the same, for every SRD class", () => {
+  for (const cls of srd.ref.classes.map((x) => x.name)) {
+    const c = climb(Create.character(Create.example(cls, srd, 1), srd), cls, 12);
+    assert.equal(c.build.levels.length, 11);
+    assert.deepEqual(differences(c), [], cls);
+    assert.deepEqual(differences(Create.character(Create.example(cls, srd, 20), srd)), [], `${cls} 20`);
+  }
+  // Multiclassed at level up, and with rolled hit points.
+  const f = climb(Create.character(FIGHTER, srd), "Fighter", 3);
+  const r = Create.levelUp(f, { class: "Rogue", skill: ["Stealth"], hp_method: "rolled", hp_roll: 2 }, srd).character;
+  assert.deepEqual(differences(r), []);
+});
+
+test("hand edits that the rules don't give are listed; play state isn't", () => {
+  const c = climb(Create.character(FIGHTER, srd), "Fighter", 4);
+  const played = { ...c, current_hp: 1, gp: 999, items: [], spells: [], conditions: ["Prone"], notes: "edited",
+    skills: c.skills.map((s) => ({ ...s, expertise: s.skill === "Athletics" })), // Expertise is marked on the sheet
+    resources: c.resources.map((r) => ({ ...r, used: r.max })) };
+  assert.deepEqual(differences(played), []);
+  const edited = {
+    ...c, str: c.str + 1, max_hp: c.max_hp + 5, size: "S",
+    classes: [{ ...c.classes[0], level: 5 }],
+    skills: c.skills.filter((s) => s.skill !== "Survival").concat({ skill: "Arcana", expertise: false }),
+    features: [...c.features, { name: "Alert", source: "feat", text: "" }, { name: "A homemade trick", source: "", text: "" }],
+    proficiencies: [...c.proficiencies, { kind: "language", name: "Draconic" }],
+    resources: c.resources.map((r) => (r.name === "Second Wind" ? { ...r, max: 9 } : r)),
+  };
+  const found = differences(edited);
+  assert.deepEqual(found, [
+    "Size: Small on the sheet; the choices give Medium.",
+    "Classes: Fighter (Champion) 5 on the sheet; the choices give Fighter (Champion) 4.",
+    `Strength: ${c.str + 1} on the sheet; the choices give ${c.str}.`,
+    `Maximum HP: ${c.max_hp + 5} on the sheet; the choices give ${c.max_hp}.`,
+    "Skills: Arcana on the sheet but not from the choices; Survival from the choices but not on the sheet.",
+    "Languages: Draconic on the sheet but not from the choices.",
+    "Feats: Alert on the sheet but not from the choices.", // not the homemade feature
+    `Second Wind uses: 9 on the sheet; the choices give ${c.resources.find((r) => r.name === "Second Wind").max}.`,
+  ]);
+  const { features, resources, ...rest } = c;
+  assert.deepEqual(differences({ ...rest, features: features.filter((f) => f.name !== "Defense"), resources: resources.filter((r) => r.name !== "Action Surge") }),
+    ["Feats: Defense from the choices but not on the sheet.", "Limited uses: Action Surge from the choices but not on the sheet."]);
+});
+
+test("choices that can't be rebuilt say why", () => {
+  assert.match(Create.rebuild({ name: "By hand" }, srd).problems[0], /no choices kept/);
+  const c = Create.character(FIGHTER, srd);
+  assert.match(Create.rebuild({ ...c, build: { ...c.build, choices: { ...c.build.choices, class: "Lampwarden" } } }, srd).problems.join("\n"),
+    /^the choices it was made with: class: "Lampwarden" isn't a class/m);
+  assert.match(Create.rebuild({ ...c, build: { ...c.build, levels: [{ class: "Fighter" }, { class: "Fighter", subclass: "Nothing" }] } }, srd).problems.join("\n"),
+    /^level 3: subclass: "Nothing" isn't a Fighter subclass/m);
+});

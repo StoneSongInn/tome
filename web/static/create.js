@@ -773,6 +773,9 @@ const Create = (() => {
     }
     for (const k of TEXT) if (c[k]) character[k] = c[k];
     character.resources = expectedUses(ix, character).map((u) => ({ name: u.name, max: u.max, used: 0, reset: u.reset }));
+    // The choices it was made from, to rebuild it later; the free text only
+    // matters on the sheet. Level up adds each level's choices.
+    character.build = { choices: Object.fromEntries(Object.entries(c).filter(([k]) => k !== "name" && !TEXT.includes(k))), levels: [] };
     return { problems: [], character };
   }
 
@@ -1036,7 +1039,82 @@ const Create = (() => {
       if (r.reset !== u.reset) { what.push(RESET_WORDS[u.reset]); r.reset = u.reset; }
       if (what.length) changes.push(`${u.name}: ${what.join(", ")}`);
     }
+    // Without its creation choices a character can't be rebuilt, so only a
+    // character that has them records its levels.
+    if (Array.isArray(next.build?.levels)) next.build.levels.push({ ...c, class: className });
     return { problems: [], character: next, changes };
+  }
+
+  // ---------------------------------------------------------------- rebuilding
+  // The character made again from the choices it keeps (build): created, then
+  // levelled up level by level. Returns {problems} or {problems: [], character}.
+  function rebuild(character, built) {
+    const b = character?.build;
+    if (!isObject(b) || !isObject(b.choices) || !Array.isArray(b.levels)) {
+      return { problems: ["the character has no choices kept: only a character made in the wizard or from choices can be rebuilt"] };
+    }
+    const made = check({ ...b.choices, name: character.name || "Unnamed" }, built, { id: character.id });
+    if (made.problems.length) return { problems: made.problems.map((p) => `the choices it was made with: ${p}`) };
+    let c = made.character;
+    const start = c.classes.reduce((n, x) => n + x.level, 0);
+    for (const [i, lv] of b.levels.entries()) {
+      const up = levelUp(c, lv, built);
+      if (up.problems.length) return { problems: up.problems.map((p) => `level ${start + i + 1}: ${p}`) };
+      c = up.character;
+    }
+    return { problems: [], character: c };
+  }
+
+  // Where a sheet differs from its rebuild, in what the rules decide. Each
+  // difference is {what, sheet, rules, text}: for a value, the sheet's and the
+  // rules'; for a list, what only the sheet has and what only the rules give.
+  // Play state (hit points, items, money, spells, conditions) is left out:
+  // prepared spells and spellbooks change in play.
+  const SCORE_NAME = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" };
+  const PROFICIENCY_KINDS = { armor: "Armor training", weapon: "Weapons", tool: "Tools", language: "Languages", mastery: "Weapon Mastery" };
+  function compare(sheet, rebuilt, built) {
+    const ix = index(built);
+    const out = [];
+    const value = (what, s, r, name = (x) => x) => {
+      const blank = (x) => x === undefined || x === null || x === "";
+      if (blank(s) && blank(r)) return;
+      if (typeof r === "number" ? Number(s) === r : same(s ?? "", r ?? "")) return;
+      const show = (x) => (blank(x) ? "nothing" : String(name(x)));
+      out.push({ what, sheet: s ?? null, rules: r ?? null, text: `${what}: ${show(s)} on the sheet; the choices give ${show(r)}.` });
+    };
+    const list = (what, s, r) => {
+      const only = (a, b) => [...new Set(a.filter((x) => !b.some((y) => same(x, y))))];
+      const extra = only(s, r), missing = only(r, s);
+      if (!extra.length && !missing.length) return;
+      const parts = [extra.length ? `${extra.join(", ")} on the sheet but not from the choices` : null,
+        missing.length ? `${missing.join(", ")} from the choices but not on the sheet` : null].filter(Boolean);
+      out.push({ what, sheet: extra, rules: missing, text: `${what}: ${parts.join("; ")}.` });
+    };
+    for (const [k, what] of [["species", "Species"], ["lineage", "Lineage"], ["background", "Background"]]) value(what, sheet[k], rebuilt[k]);
+    value("Size", sheet.size, rebuilt.size, (x) => ({ S: "Small", M: "Medium" })[x] || x);
+    const classLine = (c) => (c.classes || []).filter((x) => x.class).map((x) => `${x.class}${x.subclass ? ` (${x.subclass})` : ""} ${x.level}`).join(" / ");
+    value("Classes", classLine(sheet), classLine(rebuilt));
+    for (const a of ABILITIES) value(SCORE_NAME[a], sheet[a], rebuilt[a]);
+    value("Maximum HP", sheet.max_hp, rebuilt.max_hp);
+    value("Speed", sheet.speed, rebuilt.speed);
+    list("Saving throws", (sheet.saves || []).map((a) => String(a).toUpperCase()), rebuilt.saves.map((a) => a.toUpperCase()));
+    list("Skills", (sheet.skills || []).map((s) => s.skill), rebuilt.skills.map((s) => s.skill));
+    const kinds = [...new Set([...Object.keys(PROFICIENCY_KINDS), ...(sheet.proficiencies || []).map((p) => p.kind)])];
+    for (const kind of kinds) {
+      const of = (c) => (c.proficiencies || []).filter((p) => p.kind === kind).map((p) => p.name);
+      list(PROFICIENCY_KINDS[kind] || capital(String(kind)), of(sheet), of(rebuilt));
+    }
+    const feats = rebuilt.features.filter((f) => ["background", "species", "feat"].includes(f.source)).map((f) => f.name);
+    const sheetFeats = (sheet.features || []).map((f) => f.name).filter((n) => feats.some((x) => same(x, n)) || ix.feat(featName(n)));
+    list("Feats", sheetFeats, feats);
+    const uses = [];
+    for (const r of rebuilt.resources) {
+      const s = (sheet.resources || []).find((x) => same(x.name, r.name));
+      if (!s) uses.push(r.name);
+      else value(`${r.name} uses`, s.max, r.max);
+    }
+    if (uses.length) out.push({ what: "Limited uses", sheet: [], rules: uses, text: `Limited uses: ${uses.join(", ")} from the choices but not on the sheet.` });
+    return out;
   }
 
   // ---------------------------------------------------------------- example
@@ -1126,7 +1204,7 @@ const Create = (() => {
     return choices;
   }
 
-  return { problems, character, options, example, levelOptions, levelUp, ChoiceError, FIELDS, METHODS, HP_METHODS, STANDARD_ARRAY, POINT_COST, POINTS, XP };
+  return { problems, character, options, example, levelOptions, levelUp, rebuild, compare, ChoiceError, FIELDS, METHODS, HP_METHODS, STANDARD_ARRAY, POINT_COST, POINTS, XP };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Create;

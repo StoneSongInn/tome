@@ -988,6 +988,8 @@ footer.legal p { margin: 0 0 0.5rem; }
 #levelup-dialog .dialog-body { display: grid; gap: 0.6rem; }
 .lu-scroll { max-height: 14rem; overflow-y: auto; }
 .lu-changes h3, .lu-left h3 { margin-top: 0.3rem; }
+.check-body { display: grid; gap: 0.5rem; max-width: 36rem; }
+.check-ok { margin: 0; font-weight: 600; }
 .wiz-nav .link { font-size: 0.9rem; color: var(--ink-soft); }
 @media (max-width: 600px) {
   .new-char { flex-wrap: wrap; }

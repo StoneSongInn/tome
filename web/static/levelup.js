@@ -6,9 +6,12 @@
  * changes until Level up, and then it's one undo step whose label becomes
  * the next saved version's.
  *
+ * Also the Check choices dialog: the character rebuilt from the choices it
+ * keeps (create.js's rebuild and compare), and where the sheet differs.
+ *
  * Uses sheet.js's helpers (h, simpleDialog, toast, labelEdit, replaceState,
- * REF, OFFLINE, state). Only openLevelUp is global: the page's scripts
- * share one scope.
+ * REF, OFFLINE, state). Only openLevelUp and openCheckChoices are global:
+ * the page's scripts share one scope.
  */
 
 const openLevelUp = (() => {
@@ -152,3 +155,37 @@ return function openLevelUp() {
   $("#levelup-dialog input, #levelup-dialog select")?.focus();
 };
 })();
+
+// The sheet against what its choices give. A difference isn't always wrong,
+// so this only lists them.
+function openCheckChoices() {
+  document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  const { body, head, show } = simpleDialog("check-dialog", "Check against choices");
+  const p = (text, cls = "hint") => h("p", { class: cls }, text);
+  const list = (items) => h("ul", { class: "wiz-problems" }, ...items.map((t) => h("li", {}, t)));
+  const unchecked = "Hit points, items, money, spells and conditions aren't checked: they change in play.";
+  let content;
+  if (!state.build) {
+    content = [p("This character has no choices kept, so there's nothing to check against. Only a character made with Make a character… (or from a choices file) keeps them, and levels taken with Level up… are added to them.")];
+  } else if (!REF?.classes?.length) {
+    content = [p("Checking needs the rules data the character was made with: choose rules data files on the Settings page.")];
+  } else {
+    const built = { ref: REF, offline: OFFLINE };
+    const r = Create.rebuild(state, built);
+    const levels = state.build.levels.length;
+    const kept = `Made from its choices${levels ? `, then ${levels} level${levels === 1 ? "" : "s"} with Level up` : ""}.`;
+    if (r.problems.length) {
+      content = [p(`${kept} The choices no longer pass the rules data on this sheet, so it can't be rebuilt:`, "warn-line"), list(r.problems),
+        p("Rules data that changed, or homebrew that isn't loaded, would do this.")];
+    } else {
+      const diffs = Create.compare(state, r.character, built);
+      content = diffs.length
+        ? [p(`${kept} ${diffs.length} difference${diffs.length === 1 ? "" : "s"} from what the choices give:`), list(diffs.map((x) => x.text)),
+          p(`A difference isn't always wrong: a magic item, a feature the rules data doesn't cover, or the DM may explain it. ${unchecked}`)]
+        : [h("p", { class: "check-ok" }, "✓ Matches its choices."),
+          p(`${kept} Origin, classes, scores, maximum HP, speed, saving throws, skills, proficiencies, feats and limited uses all agree. ${unchecked}`)];
+    }
+  }
+  body.replaceChildren(head, h("div", { class: "check-body" }, ...content));
+  show();
+}

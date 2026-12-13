@@ -753,6 +753,8 @@ function renderClasses() {
 function renderClassLine() {
   const lvBtn = $("#btn-level-up");
   if (lvBtn) lvBtn.hidden = !state.classes.some((c) => c.class) || totalLevel() >= 20;
+  const checkBtn = $("#btn-check-choices");
+  if (checkBtn) checkBtn.hidden = !state.classes.some((c) => c.class);
   const parts = state.classes.filter((c) => c.class).map((c) => {
     const sub = subclassRef(c);
     return `${c.class} ${c.level}${sub ? ` (${sub.short_name})` : ""}`;
@@ -3522,7 +3524,7 @@ function diffStates(a, b) {
 const FIELD_LABELS = {
   current_hp: "HP", temp_hp: "Temp HP", max_hp: "Max HP", spell_slots: "Spell slots", hit_dice_used: "Hit Dice", resources: "Limited uses",
   effects: "Effects", casts: "Spells cast", combat_round: "Combat round", death_successes: "Death save successes", death_failures: "Death save failures",
-  inspiration: "Heroic Inspiration", exhaustion: "Exhaustion", ability_origins: "Ability scores", classes: "Classes", items: "Inventory",
+  inspiration: "Heroic Inspiration", exhaustion: "Exhaustion", ability_origins: "Ability scores", build: "Choices", classes: "Classes", items: "Inventory",
   spells: "Spells", features: "Features", proficiencies: "Proficiencies", skills: "Skills", saves: "Saving throws", ac_bonus: "AC bonus",
   initiative_bonus: "Initiative bonus", str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma",
   cp: "CP", sp: "SP", ep: "EP", gp: "GP", pp: "PP", xp: "XP",
@@ -5281,6 +5283,8 @@ function normalize(c) {
   c.casts ||= [];
   c.effects = (c.effects || []).map((x) => (typeof x === "string" ? { name: x, rounds_left: 0 } : x));
   if (!c.ability_origins || Array.isArray(c.ability_origins)) c.ability_origins = {};
+  // The choices it was made and levelled with (Create keeps them), if any.
+  if (c.build !== undefined && !(c.build && typeof c.build === "object" && !Array.isArray(c.build) && c.build.choices && Array.isArray(c.build.levels))) delete c.build;
   return c;
 }
 
@@ -5318,6 +5322,7 @@ function init() {
   $("#btn-heal").addEventListener("click", () => changeHP("heal"));
   $("#hp-amount").addEventListener("keydown", (e) => { if (e.key === "Enter") changeHP(e.shiftKey ? "heal" : "damage"); });
   $("#btn-level-up").addEventListener("click", () => openLevelUp());
+  $("#btn-check-choices").addEventListener("click", () => openCheckChoices());
   $("#btn-add-class").addEventListener("click", () => {
     state.classes.push({ class: "", subclass: "", level: 1 });
     markDirty(); renderClasses();
