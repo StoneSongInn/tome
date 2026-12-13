@@ -288,22 +288,22 @@
 {"kind": "class_level", "class": "Sorcerer", "level": 19, "prepared_spells": 21, "slots_6": 2, "feat": "epic_boon"}
 {"kind": "class_level", "class": "Sorcerer", "level": 20, "prepared_spells": 22, "slots_7": 2}
 {"kind": "class", "name": "Warlock", "hit_die": 8, "saves": ["wis", "cha"], "spellcasting_ability": "cha", "caster_progression": "pact", "subclass_title": "Warlock Subclass", "armor_training": ["light"], "weapon_proficiencies": ["simple"], "skill_count": 2, "skill_options": ["arcana", "deception", "history", "intimidation", "investigation", "nature", "religion"], "primary_abilities": ["cha"], "multiclass_armor": ["light"]}
-{"kind": "class_level", "class": "Warlock", "level": 1, "cantrips": 2, "prepared_spells": 2}
-{"kind": "class_level", "class": "Warlock", "level": 2, "prepared_spells": 3}
-{"kind": "class_level", "class": "Warlock", "level": 3, "prepared_spells": 4}
+{"kind": "class_level", "class": "Warlock", "level": 1, "cantrips": 2, "prepared_spells": 2, "slots_1": 1}
+{"kind": "class_level", "class": "Warlock", "level": 2, "prepared_spells": 3, "slots_1": 2}
+{"kind": "class_level", "class": "Warlock", "level": 3, "prepared_spells": 4, "slots_1": 0, "slots_2": 2}
 {"kind": "class_level", "class": "Warlock", "level": 4, "cantrips": 3, "prepared_spells": 5, "feat": "general"}
-{"kind": "class_level", "class": "Warlock", "level": 5, "prepared_spells": 6}
+{"kind": "class_level", "class": "Warlock", "level": 5, "prepared_spells": 6, "slots_2": 0, "slots_3": 2}
 {"kind": "class_level", "class": "Warlock", "level": 6, "prepared_spells": 7}
-{"kind": "class_level", "class": "Warlock", "level": 7, "prepared_spells": 8}
+{"kind": "class_level", "class": "Warlock", "level": 7, "prepared_spells": 8, "slots_3": 0, "slots_4": 2}
 {"kind": "class_level", "class": "Warlock", "level": 8, "prepared_spells": 9, "feat": "general"}
-{"kind": "class_level", "class": "Warlock", "level": 9, "prepared_spells": 10}
+{"kind": "class_level", "class": "Warlock", "level": 9, "prepared_spells": 10, "slots_4": 0, "slots_5": 2}
 {"kind": "class_level", "class": "Warlock", "level": 10, "cantrips": 4}
-{"kind": "class_level", "class": "Warlock", "level": 11, "prepared_spells": 11}
+{"kind": "class_level", "class": "Warlock", "level": 11, "prepared_spells": 11, "slots_5": 3}
 {"kind": "class_level", "class": "Warlock", "level": 12, "feat": "general"}
 {"kind": "class_level", "class": "Warlock", "level": 13, "prepared_spells": 12}
 {"kind": "class_level", "class": "Warlock", "level": 15, "prepared_spells": 13}
 {"kind": "class_level", "class": "Warlock", "level": 16, "feat": "general"}
-{"kind": "class_level", "class": "Warlock", "level": 17, "prepared_spells": 14}
+{"kind": "class_level", "class": "Warlock", "level": 17, "prepared_spells": 14, "slots_5": 4}
 {"kind": "class_level", "class": "Warlock", "level": 19, "prepared_spells": 15, "feat": "epic_boon"}
 {"kind": "class", "name": "Wizard", "hit_die": 6, "saves": ["int", "wis"], "spellcasting_ability": "int", "caster_progression": "full", "subclass_title": "Wizard Subclass", "weapon_proficiencies": ["simple"], "skill_count": 2, "skill_options": ["arcana", "history", "insight", "investigation", "medicine", "nature", "religion"], "primary_abilities": ["int"]}
 {"kind": "class_level", "class": "Wizard", "level": 1, "cantrips": 3, "prepared_spells": 4, "slots_1": 2}

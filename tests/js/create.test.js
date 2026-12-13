@@ -394,3 +394,14 @@ test("Draconic Resilience: a hit point per Sorcerer level, made or levelled", ()
   assert.deepEqual(four.problems, []);
   assert.equal(four.character.max_hp, three.max_hp + 4 + 2 + 1);
 });
+
+test("a Warlock's spell levels follow its pact slots", () => {
+  for (const [level, most] of [[1, 1], [3, 2], [5, 3], [9, 5], [11, 5]]) {
+    const o = Create.levelOptions(Create.character(Create.example("Warlock", srd, level - 1 || 1), srd), srd, "Warlock");
+    if (level > 1) assert.equal(o.spells.maxSpell, most, `Warlock ${level}`);
+    assert.deepEqual(Create.problems(Create.example("Warlock", srd, level), srd), [], `Warlock ${level}`);
+  }
+  // Data without pact slots still works it out.
+  const bare = { ...srd, ref: { ...srd.ref, classes: srd.ref.classes.map((c) => (c.name === "Warlock" ? { ...c, spell_slots: undefined } : c)) } };
+  assert.equal(Create.levelOptions(Create.character(Create.example("Warlock", bare, 8), bare), bare, "Warlock").spells.maxSpell, 5);
+});

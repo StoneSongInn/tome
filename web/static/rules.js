@@ -604,6 +604,18 @@ const Rules = (() => {
           break;
       }
     }
+    // A pact caster's slots are all of one level: a row that moves them up
+    // sets the old level's slots to 0 (slots carry on from row to row).
+    for (const cls of all.filter((r) => r.kind === "class" && r.fields.caster_progression === "pact")) {
+      const rows = all.filter((r) => r.kind === "class_level" && norm(r.fields.class) === norm(cls.name));
+      const table = classTables(rows).spell_slots || [];
+      const level = table.findIndex((row) => row.filter((n) => n > 0).length > 1) + 1;
+      if (!level) continue;
+      const row = rows.filter((r) => r.fields.level <= level).sort((a, b) => b.fields.level - a.fields.level)[0];
+      const at = table[level - 1].map((n, i) => (n > 0 ? i + 1 : 0)).filter(Boolean);
+      problems.push(`${where(row)}: ${cls.name} is a pact caster, whose slots are all one level, but at level ${level} it has slots of levels ${at.join(" and ")}` +
+        ` (slots carry on from earlier rows: set ${at.slice(0, -1).map((n) => `slots_${n}`).join(" and ")} to 0)`);
+    }
     return problems;
   }
 
