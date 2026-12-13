@@ -136,6 +136,8 @@ The same feature name can appear at several levels. A class's subclass feature (
 | `darkvision` | integer, optional | Feet. |
 | `creature_type` | string | E.g. "humanoid". |
 | `languages` | string[], optional | Languages every member of the species knows, beyond those every character picks. |
+| `skill_count` | integer, optional | Skills of the player's choice the species gives, 1 to 18 (the Human's Skillful: 1). |
+| `feat_category` | optional | A feat of this category the player chooses: `origin`, `general`, `fighting_style` or `epic_boon` (the Human's Versatile: `origin`). |
 | `text` | string | |
 
 A `species_variant` is a lineage, legacy or ancestry: `species` (the species' name) and `text`, the traits it adds or replaces.

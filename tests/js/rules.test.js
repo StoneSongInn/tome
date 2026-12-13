@@ -254,3 +254,10 @@ test("featChoice splits a feat and its chosen list", () => {
   assert.deepEqual(Rules.featChoice("Alert", feats), { feat: "Alert", choice: "" });
   assert.equal(Rules.featChoice("Lucky", feats), null);
 });
+
+test("species that give a skill and a feat of the player's choice", () => {
+  const ref = Rules.build(load('{"kind":"species","name":"Wanderfolk","size":"medium","speed":30,"skill_count":2,"feat_category":"origin"}')).ref;
+  assert.deepEqual([ref.species[0].skill_count, ref.species[0].feat_category], [2, "origin"]);
+  assert.match(problemsOf('{"kind":"species","name":"A","feat_category":"orgin"}'), /"orgin" is not one of origin, general, fighting_style, epic_boon \(did you mean "origin"\?\)/);
+  assert.match(problemsOf('{"kind":"species","name":"A","skill_count":0}'), /skill_count/);
+});

@@ -62,6 +62,8 @@ const Create = (() => {
     class_equipment: "string", background_equipment: "string", equipment_picks: "strings",
     hp_method: "string", hp_rolls: "ints", feats: "strings", improvements: "strings",
     feat_list: "string", feat_ability: "string", feat_cantrips: "strings", feat_spells: "strings",
+    species_skills: "strings", species_feat: "string",
+    species_feat_list: "string", species_feat_ability: "string", species_feat_cantrips: "strings", species_feat_spells: "strings",
     ...Object.fromEntries(SLOTS.flatMap((s) => [[s.class, "string"], [s.level, "int"], [s.subclass, "string"], [s.cantrips, "strings"],
       [s.spells, "strings"], [s.skills, "strings"]])),
     ...Object.fromEntries(TEXT.map((k) => [k, "string"])),
@@ -162,15 +164,17 @@ const Create = (() => {
   const skillOptions = (ix, cls) => (cls?.skill_choices?.choose?.from || (ix.ref.skills || []).map((s) => s.name)).map((n) => ix.skill(n)?.name || n);
 
   // What a background's feat grants in spells, or null.
-  function featSpells(ix, bg) {
-    if (!bg?.feat) return null;
-    const fc = R.featChoice(bg.feat, (ix.ref.feats || []).map((f) => f.name));
+  const featSpells = (ix, bg) => (bg?.feat ? featSpellsFor(ix, bg.feat) : null);
+  // What a feat grants in spells, or null. printed is the feat as a
+  // background names it: "Magic Initiate (Cleric)" fixes the Cleric list.
+  function featSpellsFor(ix, printed) {
+    const fc = R.featChoice(printed, (ix.ref.feats || []).map((f) => f.name));
     const feat = fc && ix.feat(fc.feat);
     if (!feat?.spell_lists?.length) return null;
     const fixed = fc.choice ? feat.spell_lists.find((l) => same(l, fc.choice)) || null : feat.spell_lists.length === 1 ? feat.spell_lists[0] : null;
     const of = (list, test) => (ix.ref.spells || []).filter((s) => s.classes.some((x) => same(x, list || "")) && test(s.level)).map((s) => s.name);
     return {
-      name: bg.feat, feat: feat.name, list: fixed, lists: fixed ? [fixed] : feat.spell_lists, abilities: feat.spell_abilities,
+      name: printed, feat: feat.name, list: fixed, lists: fixed ? [fixed] : feat.spell_lists, abilities: feat.spell_abilities,
       cantrips: feat.spell_cantrips, spells: feat.spell_count, level: feat.spell_level, alwaysPrepared: feat.spells_always_prepared,
       cantripList: (list) => of(list, (l) => l === 0), spellList: (list) => (feat.spell_count ? of(list, (l) => l === feat.spell_level) : []),
     };
@@ -241,6 +245,14 @@ const Create = (() => {
       // from which lists (one when the background names it), with which
       // abilities, and the spells of a list to choose from.
       featSpells: (background) => featSpells(ix, ix.background(background)),
+      // A species' skills of the player's choice and feat (the Human's
+      // Skillful and Versatile): how many skills, and the feats to choose from.
+      speciesTraits: (species) => {
+        const s = ix.species(species);
+        return { skills: s?.skill_count || 0, featCategory: s?.feat_category || null, feats: s?.feat_category ? options(built).feats(s.feat_category) : [] };
+      },
+      // The spells a feat grants, by its name, or null.
+      featSpellsOf: (feat) => featSpellsFor(ix, feat),
     };
   }
 
@@ -518,26 +530,62 @@ const Create = (() => {
       else if (c[x.slot.spells]) bad(`${x.slot.spells}: a level ${x.level} ${x.name} prepares no spells`);
     }
 
-    // The origin feat's spells (Magic Initiate): its list, ability, cantrips and spells.
+    // A feat's spell choices (Magic Initiate), under prefix_list, _ability,
+    // _cantrips and _spells: its list, ability, cantrips and spells.
+    const featSpellChoices = (fsp, prefix, owner) => {
+      const k = (s) => `${prefix}_${s}`;
+      const out = { list: null, ability: null, cantrips: [], spells: [] };
+      if (!fsp) {
+        for (const s of ["list", "ability", "cantrips", "spells"]) if (c[k(s)] !== undefined) bad(`${k(s)}: ${owner} grants no spells; leave ${k(s)} out`);
+        return out;
+      }
+      out.list = fsp.list;
+      if (!out.list) out.list = pick(k("list"), fsp.lists, `the spell list for ${fsp.name}`);
+      else if (c[k("list")] !== undefined && !same(c[k("list")], out.list)) bad(`${k("list")}: ${owner} uses the ${out.list} list; leave ${k("list")} out`);
+      const ab = c[k("ability")];
+      if (fsp.abilities.length === 1) out.ability = fsp.abilities[0];
+      else if (ab === undefined) bad(`${k("ability")}: choose the ability ${fsp.name}'s spells are cast with: ${fsp.abilities.join(", ")}`);
+      else if (!fsp.abilities.includes(lc(ab))) bad(`${k("ability")}: ${quote(ab)} isn't one of ${fsp.abilities.join(", ")}${meant(ab, fsp.abilities)}`);
+      else out.ability = lc(ab);
+      if (out.list) {
+        if (fsp.cantrips) out.cantrips = picks(k("cantrips"), fsp.cantripList(out.list), fsp.cantrips, `${out.list} cantrip for ${fsp.name}`);
+        if (fsp.spells) out.spells = picks(k("spells"), fsp.spellList(out.list), fsp.spells, `level ${fsp.level} ${out.list} spell for ${fsp.name}`);
+      }
+      return out;
+    };
+    // The background's origin feat.
     const fsp = bg ? featSpells(ix, bg) : null;
-    let featList = null, featAbility = null, featCantrips = [], featSpellList = [];
-    if (fsp) {
-      featList = fsp.list;
-      if (!featList) featList = pick("feat_list", fsp.lists, `the spell list for ${fsp.name}`);
-      else if (c.feat_list !== undefined && !same(c.feat_list, featList)) bad(`feat_list: ${bgName}'s ${fsp.name} uses the ${featList} list; leave feat_list out`);
-      if (fsp.abilities.length === 1) featAbility = fsp.abilities[0];
-      else if (c.feat_ability === undefined) bad(`feat_ability: choose the ability ${fsp.name}'s spells are cast with: ${fsp.abilities.join(", ")}`);
-      else if (!fsp.abilities.includes(lc(c.feat_ability))) bad(`feat_ability: ${quote(c.feat_ability)} isn't one of ${fsp.abilities.join(", ")}${meant(c.feat_ability, fsp.abilities)}`);
-      else featAbility = lc(c.feat_ability);
-      if (featList) {
-        if (fsp.cantrips) featCantrips = picks("feat_cantrips", fsp.cantripList(featList), fsp.cantrips, `${featList} cantrip for ${fsp.name}`);
-        if (fsp.spells) featSpellList = picks("feat_spells", fsp.spellList(featList), fsp.spells, `level ${fsp.level} ${featList} spell for ${fsp.name}`);
-      }
-    } else {
-      for (const k of ["feat_list", "feat_ability", "feat_cantrips", "feat_spells"]) {
-        if (c[k] !== undefined) bad(`${k}: ${bgName ? `${bgName}'s origin feat` : "the origin feat"} grants no spells; leave ${k} out`);
-      }
+    const bgSpells = featSpellChoices(fsp, "feat", fsp ? `${bgName}'s ${fsp.name}` : bgName ? `${bgName}'s origin feat` : "the origin feat");
+    const featList = bgSpells.list, featAbility = bgSpells.ability, featCantrips = bgSpells.cantrips, featSpellList = bgSpells.spells;
+
+    // The species: skills of the player's choice, and a feat (the Human's Skillful and Versatile).
+    let speciesSkills = [], speciesFeat = null;
+    if (sp) {
+      const t = o.speciesTraits(spName);
+      if (t.skills) {
+        const known = [...(bg?.skills || []), ...classSkills, ...extraSkills].map((n) => ix.skill(n)?.name || n);
+        const from = (ix.ref.skills || []).map((s) => s.name).filter((n) => !known.some((k) => same(k, n)));
+        for (const s of c.species_skills || []) if (known.some((k) => same(k, s))) bad(`species_skills: ${s} is already one of the character's skills; choose another`);
+        speciesSkills = picks("species_skills", from, t.skills, `skill for ${spName}`);
+      } else if (c.species_skills) bad(`species_skills: ${spName} gives no skill of your choice; leave species_skills out`);
+      if (t.featCategory) {
+        speciesFeat = pick("species_feat", t.feats, `${FEAT_NAME[t.featCategory] || t.featCategory} feat for ${spName}`);
+        const feat = speciesFeat && ix.feat(speciesFeat);
+        const bgFeat = bg?.feat ? R.featChoice(bg.feat, (ix.ref.feats || []).map((f) => f.name))?.feat : null;
+        if (feat && !feat.repeatable && bgFeat && same(bgFeat, feat.name)) bad(`species_feat: ${bgName} already gives ${feat.name}, and it can only be taken once`);
+        if (feat) {
+          const missing = unmet(feat, { level: total, scores, casts });
+          if (missing.length) bad(`species_feat: ${feat.name} needs ${missing.join(" and ")}`);
+        }
+      } else if (c.species_feat) bad(`species_feat: ${spName} gives no feat; leave species_feat out`);
     }
+    const spFsp = speciesFeat ? featSpellsFor(ix, speciesFeat) : null;
+    const spSpells = featSpellChoices(spFsp, "species_feat", speciesFeat || (spName ? `${spName}'s feat` : "the species' feat"));
+    // A repeatable feat that grants spells (Magic Initiate) takes a different list each time.
+    if (fsp && spFsp && same(fsp.feat, spFsp.feat) && featList && spSpells.list && same(featList, spSpells.list)) {
+      bad(`species_feat_list: ${spFsp.feat} already has the ${featList} list from ${bgName}; choose a different list`);
+    }
+    const speciesFeature = speciesFeat ? (spFsp && !spFsp.list && spSpells.list ? `${speciesFeat} (${spSpells.list})` : speciesFeat) : null;
 
     // Hit points: the first class's die at level 1, then fixed or rolled.
     const hpMethod = c.hp_method ?? "fixed";
@@ -579,7 +627,7 @@ const Create = (() => {
       appearance: "", backstory: "", notes: "", portrait: "", updated_at: now ?? "",
       classes: classes.map((x) => ({ class: x.name, subclass: x.subclass, level: x.level })),
       saves: [...(cls.saves || [])],
-      skills: [...(bg.skills || []), ...classSkills, ...extraSkills].map((name) => ({ skill: ix.skill(name)?.name || name, expertise: false })),
+      skills: [...(bg.skills || []), ...classSkills, ...extraSkills, ...speciesSkills].map((name) => ({ skill: ix.skill(name)?.name || name, expertise: false })),
       proficiencies,
       items: mergeItems(items).map((it) => {
         const ref = ix.item(it.name);
@@ -592,10 +640,14 @@ const Create = (() => {
         // The origin feat's spells, with the feat as their source.
         ...featCantrips.map((name) => ({ name, class: bg.feat, prepared: false, always_prepared: false, notes: "" })),
         ...featSpellList.map((name) => ({ name, class: bg.feat, prepared: true, always_prepared: !!fsp.alwaysPrepared, notes: "" })),
+        // The species feat's, the same way.
+        ...spSpells.cantrips.map((name) => ({ name, class: speciesFeature, prepared: false, always_prepared: false, notes: "" })),
+        ...spSpells.spells.map((name) => ({ name, class: speciesFeature, prepared: true, always_prepared: !!spFsp.alwaysPrepared, notes: "" })),
       ],
       features: [
         ...(bg.feat ? [{ name: bg.feat, source: "background", text: featText(bg.feat_ref || bg.feat),
           ...(featAbility ? { spell_ability: featAbility } : {}), ...(fsp && !fsp.list ? { spell_list: featList } : {}) }] : []),
+        ...(speciesFeature ? [{ name: speciesFeature, source: "species", text: featText(speciesFeat), ...(spSpells.ability ? { spell_ability: spSpells.ability } : {}) }] : []),
         // Ability Score Improvement (a repeatable General feat of increases only) shows in the scores, not as a feature.
         ...feats.filter((f) => !(f.category === "general" && ix.feat(f.name).repeatable && increases(ix.feat(f.name)).count))
           .map((f) => ({ name: f.name, source: "feat", text: featText(f.name) })),
@@ -897,6 +949,17 @@ const Create = (() => {
     if (improvements.length) choices.improvements = improvements;
     if (spl.cantrips) choices.cantrips = spl.cantripList.slice(0, spl.cantrips);
     if (spl.prepared) choices.spells = spl.spellList.slice(0, spl.prepared);
+    // The species' skills and feat: the first not already given, and the
+    // first feat that grants no spells.
+    const traits = o.speciesTraits(sp.name);
+    if (traits.skills) {
+      const known = [...(bg.skills || []), ...choices.skills].map((n) => ix.skill(n)?.name || n);
+      choices.species_skills = (ix.ref.skills || []).map((s) => s.name).filter((n) => !known.some((k) => same(k, n))).slice(0, traits.skills);
+    }
+    if (traits.featCategory) {
+      const bgFeat = R.featChoice(bg.feat || "", (ix.ref.feats || []).map((f) => f.name))?.feat;
+      choices.species_feat = traits.feats.find((n) => !featSpellsFor(ix, n) && !same(n, bgFeat || "")) || traits.feats[0];
+    }
     // The origin feat's spells: the first list, the best of its abilities.
     const fsp = featSpells(ix, bg);
     if (fsp) {
