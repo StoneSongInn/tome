@@ -1,5 +1,7 @@
 # Building a character
 
+[Character creation](Character-creation.md) makes a level 1 character step by step. This page is about what the sheet does with the choices, whichever way they were made.
+
 - **Species** sets speed, size and Common. **Background** adds its skills, tool and origin feat, and says which abilities to raise. The **first class** sets saving throws, armor training, weapon and tool proficiencies, and how many weapons you can master.
 - **Features:** class, subclass, species, lineage and background features are listed automatically up to your level.
 - **Score origins** (Abilities page) optionally records each score's base and background increase. It checks point buy (27 points, 8–15) or the standard array, and the background's +2/+1 or +1/+1/+1 pattern against its abilities. The rest of a score (feats, Ability Score Improvements) shows as "Other".
