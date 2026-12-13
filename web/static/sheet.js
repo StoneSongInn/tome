@@ -2956,10 +2956,10 @@ const REST_RULES = [
   { feature: "Magical Cunning", cls: "Warlock", max: () => 1, reset: "long" },
   { feature: "Arcane Recovery", cls: "Wizard", max: () => 1, reset: "long", special: "Recover spell slots on a short rest (in the Rest dialog)." },
   // Species
-  { feature: "Breath Weapon", max: () => profBonus(), reset: "long" },
-  { feature: "Stonecunning", max: () => profBonus(), reset: "long" },
-  { feature: "Giant Ancestry", max: () => profBonus(), reset: "long" },
-  { feature: "Adrenaline Rush", max: () => profBonus(), reset: "short" },
+  { feature: "Breath Weapon", species: true, max: () => profBonus(), reset: "long" },
+  { feature: "Stonecunning", species: true, max: () => profBonus(), reset: "long" },
+  { feature: "Giant Ancestry", species: true, max: () => profBonus(), reset: "long" },
+  { feature: "Adrenaline Rush", species: true, max: () => profBonus(), reset: "short" },
   // Feats
   { feature: "Boon of Fate", max: () => 1, reset: "short" },
 ];
@@ -3003,9 +3003,15 @@ function expectedUses() {
     const ref = refFeats.get(lc(f.name));
     if (ref) fromData(ref, totalLevel(), ref.name, `feat/${lc(ref.name)}`);
   }
-  // The sheet's own SRD table, for what the data doesn't cover (and species traits).
+  // The species' traits, from the character level each starts at.
+  const species = refSpecies.get(lc(state.species));
+  for (const t of species?.traits || []) {
+    covered.add(`trait/${lc(t.name)}`);
+    if (totalLevel() >= (t.level || 1)) fromData(t, Math.max(1, totalLevel()), species.name, `trait/${lc(t.name)}`);
+  }
+  // The sheet's own SRD table, for what the data doesn't cover.
   for (const r of REST_RULES) {
-    if (covered.has(r.cls ? `${lc(r.cls)}/${lc(r.feature)}` : `feat/${lc(r.feature)}`)) continue;
+    if (covered.has(r.cls ? `${lc(r.cls)}/${lc(r.feature)}` : `${r.species ? "trait" : "feat"}/${lc(r.feature)}`)) continue;
     const lvl = r.cls ? classLevel(r.cls) : totalLevel();
     if (r.cls && !lvl) continue;
     if (!hasFeature(r.feature)) continue;

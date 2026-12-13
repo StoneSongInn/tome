@@ -211,6 +211,9 @@ const Create = (() => {
         }
       }
     }
+    // The species' traits, from the character level each starts at.
+    const level = Math.max(1, total);
+    for (const t of ix.species(ch.species)?.traits || []) if (level >= (t.level || 1)) add(t, level);
     return out;
   }
 
