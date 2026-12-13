@@ -2521,6 +2521,25 @@ function casters() {
   return out;
 }
 
+// Feats that grant spells (the rules data's spell_* fields), as the
+// character has them: [{ name, feature, ref, list, ability }]. A feat named
+// with its list, "Magic Initiate (Cleric)", has that list; otherwise the
+// feature's spell_list. Its spells are those whose class is its name.
+function featCasters() {
+  const names = (REF.feats || []).map((f) => f.name);
+  const out = [];
+  for (const f of state.features) {
+    const fc = Rules.featChoice(f.name, names);
+    const ref = fc && refFeats.get(lc(fc.feat));
+    if (!ref?.spell_lists?.length) continue;
+    const list = ref.spell_lists.find((l) => lc(l) === lc(fc.choice)) || ref.spell_lists.find((l) => lc(l) === lc(f.spell_list || ""))
+      || (ref.spell_lists.length === 1 ? ref.spell_lists[0] : "");
+    const ability = ref.spell_abilities.includes(f.spell_ability) ? f.spell_ability : ref.spell_abilities.length === 1 ? ref.spell_abilities[0] : "";
+    out.push({ name: f.name, feature: f, ref, list, ability, fixedList: !!fc.choice && list === ref.spell_lists.find((l) => lc(l) === lc(fc.choice)) });
+  }
+  return out;
+}
+
 // Half casters: the importer stores a class's "half" progression (rounded
 // up, spellcasting from level 1) as "half-up" and a subclass's as "1/2".
 const HALF_CASTER = new Set(["half-up", "1/2"]);
@@ -2558,9 +2577,10 @@ function renderSpellcasting() {
   const cs = casters();
   const box = $("#spellcasting");
   box.replaceChildren();
-  if (!cs.length) {
+  const fcs = featCasters();
+  if (!cs.length && !fcs.length) {
     box.append(h("p", { class: "empty-note" }, "No spellcasting class. You can still track spells from feats or species below."));
-  } else {
+  } else if (cs.length) {
     box.append(h("div", { class: "spellcasting" }, cs.map((c) => {
       const m = abilityMod(c.ability);
       const ab = ABILITY_NAMES[c.ability];
@@ -2598,6 +2618,7 @@ function renderSpellcasting() {
       );
     })));
   }
+  if (fcs.length) box.append(h("div", { class: "spellcasting" }, fcs.map((fc) => featCasterBlock(fc, pb))));
   if (cs.length && armorStatus().unproficient) {
     box.append(h("p", { class: "warn-line" }, "You can't cast spells while wearing armor you aren't trained with."));
   }
@@ -2632,14 +2653,61 @@ function renderSpellcasting() {
   // New spells default to the first casting class until another source is picked.
   const classSel = $("#spell-add-class");
   const prev = classSel.dataset.chosen ? classSel.value : cs[0]?.class || "";
-  renderSelect(classSel, cs.map((c) => c.class), prev, "Other source");
+  renderSelect(classSel, [...cs.map((c) => c.class), ...fcs.map((fc) => fc.name)], prev, "Other source");
   updateSpellOptions();
+}
+
+// A feat's spellcasting: its ability (chosen here when the feat lets you
+// choose), save DC, attack, and its spells counted against what it grants.
+function featCasterBlock(fc, pb) {
+  const { ref, feature } = fc;
+  const mine = state.spells.filter((sp) => sp.class === fc.name);
+  const level = (sp) => refSpells.get(lc(sp.name))?.level;
+  const cantrips = mine.filter((sp) => level(sp) === 0), spells = mine.filter((sp) => level(sp) > 0);
+  const cell = (value, label, calc, over) => explain(h("div", { class: over ? "over" : null }, h("b", {}, value), h("span", {}, label)), calc);
+  const choose = (label, values, current, key, help) => h("label", { class: "fc-choose", "data-help": help }, h("span", {}, label),
+    h("select", { "aria-label": `${fc.name}: ${label}`, "data-help": help, onchange: (e) => { feature[key] = e.target.value; markDirty(); renderSpellcasting(); updateSpellOptions(); recompute(); } },
+      h("option", { value: "" }, "Choose…"), ...values.map(([v, t]) => h("option", { value: v, selected: v === current }, t))));
+  const out = [explain(h("h3", {}, fc.name), `Spells from the ${fc.name} feat. They're cast with the ability chosen for it, not a class's.`)];
+  if (!fc.ability) {
+    out.push(choose("Ability", ref.spell_abilities.map((a) => [a, ABILITY_NAMES[a]]), "", "spell_ability",
+      `${ref.name} lets you choose the ability its spells are cast with: ${ref.spell_abilities.map((a) => ABILITY_NAMES[a]).join(", ")}.`));
+  } else {
+    const ab = ABILITY_NAMES[fc.ability], m = abilityMod(fc.ability);
+    out.push(
+      ref.spell_abilities.length > 1 ? choose("Ability", ref.spell_abilities.map((a) => [a, ABILITY_NAMES[a]]), fc.ability, "spell_ability",
+        `The ability ${fc.name}'s spells are cast with, chosen when the feat was taken.`) : cell(ab.slice(0, 3), "ability", `${fc.name}'s spells are cast with ${ab}.`),
+      cell(8 + pb + m, "save DC", () => ({ title: `${fc.name} spell save DC`, formula: `8 + proficiency bonus + ${ab} modifier`,
+        rows: [["Base", 8], ["Proficiency bonus", signed(pb)], [`${ab} modifier`, signed(m)]], total: 8 + pb + m })),
+      cell(signed(pb + m - d20Penalty()), "attack", () => ({ title: `${fc.name} spell attack`, formula: `proficiency bonus + ${ab} modifier`,
+        rows: [["Proficiency bonus", signed(pb)], [`${ab} modifier`, signed(m)], ...exhaustionRows()], total: signed(pb + m - d20Penalty()) })));
+  }
+  if (!fc.list) {
+    out.push(choose("Spell list", ref.spell_lists.map((l) => [l, l]), "", "spell_list", `${ref.name}'s spells come from one class's list: ${ref.spell_lists.join(", ")}.`));
+  } else if (!fc.fixedList && ref.spell_lists.length > 1) {
+    out.push(choose("Spell list", ref.spell_lists.map((l) => [l, l]), fc.list, "spell_list", `The list ${fc.name}'s spells come from.`));
+  }
+  if (ref.spell_cantrips) {
+    out.push(cell(`${cantrips.length}/${ref.spell_cantrips}`, "cantrips", () => ({ title: `${fc.name} cantrips`, formula: `${ref.name} grants ${ref.spell_cantrips}`,
+      rows: cantrips.map((sp) => [sp.name, "1"]), total: `${cantrips.length} of ${ref.spell_cantrips}` }), cantrips.length > ref.spell_cantrips));
+  }
+  if (ref.spell_count) {
+    const free = ref.spell_free_cast ? ` Each can be cast once without a slot, regained on a ${ref.spell_free_cast} rest (track it on the Resources page).` : "";
+    out.push(cell(`${spells.length}/${ref.spell_count}`, `level ${ref.spell_level}`, () => ({ title: `${fc.name} spells`,
+      formula: `${ref.name} grants ${ref.spell_count} level ${ref.spell_level} spell${ref.spell_count > 1 ? "s" : ""}`,
+      rows: spells.map((sp) => [sp.name, "1"]), total: `${spells.length} of ${ref.spell_count}`,
+      notes: [`${ref.spells_always_prepared ? "Always prepared: they don't count against a class's prepared spells." : ""}${free}`.trim() || null] }), spells.length > ref.spell_count));
+  }
+  return h("div", { class: "caster feat-caster" }, ...out);
 }
 
 function updateSpellOptions() {
   const cls = $("#spell-add-class").value;
-  const listClass = casters().find((c) => c.class === cls)?.listClass;
-  const spells = (REF.spells || []).filter((s) => !listClass || (s.classes || []).includes(listClass));
+  const fc = featCasters().find((x) => x.name === cls);
+  const listClass = fc ? fc.list : casters().find((c) => c.class === cls)?.listClass;
+  // A feat's spells: its list, cantrips and its spell level only.
+  const spells = (REF.spells || []).filter((s) => (!listClass || (s.classes || []).includes(listClass))
+    && (!fc || (s.level === 0 ? fc.ref.spell_cantrips > 0 : fc.ref.spell_count > 0 && s.level === fc.ref.spell_level)));
   $("#spell-options").replaceChildren(...spells.map((s) =>
     h("option", { value: s.name }, `${s.level ? ordinal(s.level) + " level" : "Cantrip"} ${s.school}`)));
 }
@@ -2672,7 +2740,7 @@ function renderSpellList() {
           "School · casting time · range · duration · the class it's cast through · your notes."),
         (sp.prepared || sp.always_prepared) ? castButton(sp, ref) : h("span"),
         h("button", { type: "button", class: "icon", "aria-label": `Remove ${sp.name}`, "data-help": `Remove ${sp.name}.`,
-          onclick: () => { state.spells.splice(i, 1); markDirty(); renderSpellList(); } }, "×"),
+          onclick: () => { state.spells.splice(i, 1); markDirty(); renderSpellList(); renderSpellcasting(); } }, "×"),
       ))));
   }
 }
@@ -2699,9 +2767,12 @@ function addSpell() {
   const name = input.value.trim();
   if (!name) return;
   const ref = refSpells.get(lc(name));
-  state.spells.push({ name: ref?.name || name, class: $("#spell-add-class").value, prepared: false, always_prepared: false, notes: "" });
+  const source = $("#spell-add-class").value;
+  // A feat's always-prepared spells start that way.
+  const always = !!ref?.level && !!featCasters().find((x) => x.name === source)?.ref.spells_always_prepared;
+  state.spells.push({ name: ref?.name || name, class: source, prepared: always, always_prepared: always, notes: "" });
   input.value = "";
-  markDirty(); renderSpellList();
+  markDirty(); renderSpellList(); renderSpellcasting();
 }
 
 // ---------------------------------------------------------------- reference drawer
@@ -2852,6 +2923,15 @@ function expectedUses() {
     if (out.some((x) => x.name === name)) continue; // Channel Divinity from two classes: the first wins
     out.push({ name, max, reset: typeof r.reset === "function" ? r.reset(lvl) : r.reset, from: r.cls ? `${r.cls} ${lvl}` : r.feature, note: r.note?.(lvl) || "", special: r.special || "" });
   }
+  // A feat's free casts: each of its leveled spells once per rest.
+  for (const fc of featCasters()) {
+    if (!fc.ref.spell_free_cast) continue;
+    for (const sp of state.spells.filter((x) => x.class === fc.name && refSpells.get(lc(x.name))?.level > 0)) {
+      const name = `Free ${sp.name}`;
+      if (out.some((x) => lc(x.name) === lc(name))) continue;
+      out.push({ name, max: 1, reset: fc.ref.spell_free_cast, from: fc.name, note: "", special: "" });
+    }
+  }
   // Free casts written in a spell's notes: "1 free cast per long rest".
   for (const sp of state.spells) {
     const m = String(sp.notes || "").match(/\b(\d+|one|a) free casts? per (long|short) rest/i);
@@ -2884,7 +2964,7 @@ function renderUseChecks() {
   if (!box) return;
   const checks = useChecks();
   const todo = checks.filter((c) => c.status !== "ok");
-  const sync = () => { markDirty(); renderResources(); renderActions(); };
+  const sync = () => { markDirty(); renderResources(); renderActions(); renderSpellList(); }; // free casts enable Cast buttons
   box.replaceChildren(...[
     h("div", { class: "section-head" },
       h("h2", {}, explain(h("span", {}, "From your features"), "Limited uses your class, species and feats give you at your level, by the SRD 5.2.1, and when they come back. Rests use the recharge rule of each tracked use.")),
@@ -3623,6 +3703,8 @@ const SKILL_ABILITY = () => new Map(refSkills.map((s) => [s.name, s.ability]));
 function spellAbility(sp) {
   const c = casters().find((x) => x.class === sp.class);
   if (c) return { ability: c.ability, why: `${c.class} spellcasting ability` };
+  const fc = featCasters().find((x) => x.name === sp.class);
+  if (fc?.ability) return { ability: fc.ability, why: `the ability chosen for ${fc.name}` };
   const m = String(sp.notes || "").match(/\b(INT|WIS|CHA|Intelligence|Wisdom|Charisma)\b/i);
   if (m) return { ability: lc(m[1]).slice(0, 3), why: "named in the spell's notes" };
   const first = casters()[0];
@@ -4519,7 +4601,7 @@ function renderQuickUses() {
   const box = $("#quick-uses");
   if (!box) return;
   const rows = [];
-  const sync = () => { markDirty(); renderResources(); renderActions(); };
+  const sync = () => { markDirty(); renderResources(); renderActions(); renderSpellList(); }; // free casts enable Cast buttons
   for (const r of state.resources.filter((x) => x.name && x.max > 0)) {
     const left = r.max - r.used;
     const reset = { short: "Recharges on a short or long rest.", "short-one": "One use back on a short rest, all on a long rest.", long: "Recharges on a long rest." }[r.reset] || "Recharges manually.";
