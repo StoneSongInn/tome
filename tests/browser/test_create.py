@@ -77,3 +77,16 @@ def test_a_generated_sheet_file_opens_from_the_start_screen(page, blank, made):
     page.click("#btn-history")
     page.wait_for_selector("#history-dialog .history-row")
     assert "Created" in text(page, "#history-dialog .history-row >> nth=0")
+
+
+def test_a_sheet_from_make_sheet_opens(page, blank, tmp_path):
+    """scripts/make-sheet.js: choices in, a sheet out that opens as a finished character."""
+    choices = subprocess.run(["node", "scripts/make-sheet.js", "--example", "Rogue", "--rules", str(RULES)],
+                             cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    (tmp_path / "rogue.json").write_text(choices.replace("Example Rogue", "Quiet Step"))
+    subprocess.run(["node", "scripts/make-sheet.js", str(tmp_path / "rogue.json"), "--rules", str(RULES), "-o", str(tmp_path),
+                    "--template", str(blank)], cwd=ROOT, check=True, capture_output=True)
+    open_sheet(page, (tmp_path / "quiet-step.html").as_uri(), ready="document.querySelector('#features-auto details')")
+    assert page.evaluate("state.name") == "Quiet Step"
+    assert "Rogue 1" in text(page, "#class-line")
+    assert {"Dagger", "Shortsword", "Shortbow"} <= set(page.evaluate("attackRows().map(a => a.name)"))
