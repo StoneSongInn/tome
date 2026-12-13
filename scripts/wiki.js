@@ -128,7 +128,7 @@ function rewrite(from, page, text) {
 
 // The sidebar: every page, in reading order.
 const NAV = [
-  ["Using Tome", ["Home", "Getting-started", "Character-creation", "Making-sheets", "Files-and-history", "Rules-data"]],
+  ["Using Tome", ["Home", "Getting-started", "Character-creation", "Levelling-up", "Making-sheets", "Files-and-history", "Rules-data"]],
   ["The sheet", ["The-sheet", "Search", "Phone", "Building-a-character", "Combat", "Active-effects", "Conditions", "Roll-odds",
     "Spells", "Rests-and-resources", "Money-and-inventory", "Session-journal", "Ask", "What-if"]],
   ["Rules data format", SPLITS.map((s) => s.page)],
