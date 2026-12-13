@@ -1,7 +1,7 @@
 # Spells
 
 - **Prepared:** click a spell to cycle it through not prepared, prepared, and always prepared (oath spells and the like, which don't count against the class limit). Cantrips and prepared spells are checked against the class tables.
-- **Cast** spends the slot and switches on the spell's effect; see [Combat](Combat.md#casting). Slots are tracked per level, and multiclass slots are worked out for you.
+- **Cast** spends the slot and switches on the spell's effect; see [Combat](Combat.md#casting). Slots are tracked per level, and multiclass slots are worked out for you. Pact slots come from the rules data's class rows; for data without them, the SRD Warlock's table is used, and hovering the slots says which.
 - **Free casts** written in a spell's notes ("1 free cast per long rest") are tracked as uses.
 
 ## Spells from feats

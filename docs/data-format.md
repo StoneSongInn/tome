@@ -98,6 +98,18 @@ One row of a class's table. It has no `name`: its `class` and `level` say which 
 | `weapon_masteries` | integer, optional | Weapons the character can master. |
 | `feat` | optional | A feat the class grants at this level: `origin`, `general`, `fighting_style` or `epic_boon`. |
 
+Each number holds from its row until a later row changes it, so a row gives only what changes at that level.
+
+A pact caster (`caster_progression: "pact"`) gives its slots at their slot level, all at one level. When they move up, the row sets the old level to 0. The lint reports a level with slots at two levels. The SRD Warlock's first rows:
+
+```json
+{"kind":"class_level","class":"Warlock","level":1,"slots_1":1}
+{"kind":"class_level","class":"Warlock","level":2,"slots_1":2}
+{"kind":"class_level","class":"Warlock","level":3,"slots_1":0,"slots_2":2}
+```
+
+Without slots in the data, the sheet and character creation use the SRD Warlock's table, and the sheet's slot explanation says so.
+
 A value holds from its level until a later level changes it, so only the levels where something changes need a record. `feat` counts at its own level only.
 
 ```json

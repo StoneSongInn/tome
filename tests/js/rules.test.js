@@ -278,3 +278,14 @@ test("class features that change speed, hit points and AC", () => {
   assert.match(problemsOf(f + '{"kind":"class_feature","name":"Stride","class":"Brawler","level":2,"speed_bonus":{"21":10}}'), /"21" is not a level from 1 to 20/);
   assert.match(problemsOf(f + '{"kind":"class_feature","name":"Stride","class":"Brawler","level":2,"speed_bonus":{"2":10},"speed_unless":"heavy"}'), /"heavy" is not one of heavy_armor, armor, armor_or_shield/);
 });
+
+test("pact slots come from the class's rows, all of one level", () => {
+  const warlock = Rules.build(Rules.load([file("tests/data/srd-5.2.1.jsonl")])).ref.classes.find((c) => c.name === "Warlock");
+  const pact = (level) => { const row = warlock.spell_slots[level - 1]; const i = row.findIndex((n) => n > 0); return [row[i], i + 1]; };
+  assert.deepEqual([1, 2, 3, 5, 9, 10, 11, 17, 20].map(pact), [[1, 1], [2, 1], [2, 2], [2, 3], [2, 5], [2, 5], [3, 5], [4, 5], [4, 5]]);
+  for (const row of warlock.spell_slots) assert.equal(row.filter((n) => n > 0).length, 1);
+  const f = '{"kind":"class","name":"Hexer","hit_die":8,"spellcasting_ability":"cha","caster_progression":"pact"}\n';
+  assert.match(problemsOf(f + '{"kind":"class_level","class":"Hexer","level":1,"slots_1":1}\n{"kind":"class_level","class":"Hexer","level":3,"slots_2":2}'),
+    /t\.jsonl line 4: Hexer is a pact caster, whose slots are all one level, but at level 3 it has slots of levels 1 and 2 \(slots carry on from earlier rows: set slots_1 to 0\)/);
+  assert.equal(problemsOf(f + '{"kind":"class_level","class":"Hexer","level":1,"slots_1":1}\n{"kind":"class_level","class":"Hexer","level":3,"slots_1":0,"slots_2":2}'), "");
+});
