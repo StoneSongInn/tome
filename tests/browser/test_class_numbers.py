@@ -98,3 +98,52 @@ def test_draconic_resilience_from_a_level_up_matches_creation(page, blank, rules
     page.click("#lu-apply")
     page.wait_for_selector("#levelup-dialog", state="hidden")
     assert page.evaluate("state.max_hp") == made["sorcerer3"]["max_hp"]
+
+
+def ac_without_data(page):
+    """AC with the Unarmored Defense fields taken out of the data: the by-class fallback."""
+    return page.evaluate("""() => {
+      const all = OFFLINE.class_features;
+      OFFLINE.class_features = all.map((f) => (f.name === 'Unarmored Defense' ? { ...f, unarmored_ac: null, unarmored_no_shield: false } : f));
+      loadClassFeatures();
+      const ac = computeAC();
+      OFFLINE.class_features = all;
+      loadClassFeatures();
+      return ac;
+    }""")
+
+
+@pytest.mark.parametrize("who,ability", [("barbarian5", "con"), ("monk6", "wis")])
+def test_unarmored_defense_from_the_data_matches_the_old_rule(page, blank, rules_data, tmp_path, made, who, ability):
+    c = made[who]
+    open_char(page, blank, rules_data, tmp_path, c)
+    wear(page)
+    ac = page.evaluate("computeAC()")
+    assert ac["ac"] == 10 + (c["dex"] - 10) // 2 + (c[ability] - 10) // 2
+    assert ac["calc"]["formula"] == f"Unarmored Defense: 10 + Dex + {ability.capitalize()}"
+    assert ac_without_data(page)["ac"] == ac["ac"]
+
+
+def test_a_monk_with_a_shield_loses_unarmored_defense(page, blank, rules_data, tmp_path, made):
+    c = made["monk6"]
+    open_char(page, blank, rules_data, tmp_path, c)
+    page.evaluate("state.proficiencies.push({ kind: 'armor', name: 'Shields' })")
+    wear(page, "Shield")
+    ac = page.evaluate("computeAC()")
+    assert ac["calc"]["formula"] == "no armor: 10 + Dex modifier"
+    assert ac["ac"] == 10 + (c["dex"] - 10) // 2 + 2
+    assert "Unarmored Defense (Monk): not with a Shield." in ac["calc"]["notes"]
+    assert ac_without_data(page)["ac"] == ac["ac"]
+
+
+def test_a_barbarian_monk_takes_the_better_unarmored_defense(page, blank, rules_data, tmp_path, made):
+    open_char(page, blank, rules_data, tmp_path, made["barbarian5"])
+    page.evaluate("state.classes = [{ class: 'Barbarian', subclass: '', level: 1 }, { class: 'Monk', subclass: '', level: 1 }];"
+                  "state.dex = 14; state.con = 16; state.wis = 12; loadClassFeatures(); recompute()")
+    wear(page)
+    ac = page.evaluate("computeAC()")
+    assert [ac["ac"], ac["calc"]["formula"]] == [15, "Unarmored Defense (Barbarian): 10 + Dex + Con"]
+    assert any(n.startswith("The best of: Unarmored Defense (Barbarian) 15, Unarmored Defense (Monk) 13") for n in ac["calc"]["notes"])
+    page.evaluate("state.wis = 18; recompute()")
+    assert page.evaluate("computeAC().calc.formula") == "Unarmored Defense (Monk): 10 + Dex + Wis"
+    assert page.inner_text("#ac") == "16"

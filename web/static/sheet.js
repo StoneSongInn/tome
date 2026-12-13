@@ -1523,22 +1523,27 @@ function computeAC() {
       formula = "heavy armor (Dexterity doesn't apply)";
       rows.push([`${a.name} (heavy armor)`, a.ac]);
     }
-  } else if (effectActive("Mage Armor") && effectTarget("Mage Armor") !== "other") {
-    formula = "Mage Armor: 13 + Dex modifier";
-    rows.push(["Mage Armor (active)", 13], ["Dexterity modifier", signed(dex)]);
-  } else if (reachedFeatures().some((f) => f.unarmored_ac)) {
-    const f = reachedFeatures().find((x) => x.unarmored_ac);
-    formula = `${f.name}: 10 + Dex + ${abbr(f.unarmored_ac)}`;
-    rows.push([f.name, 10], ["Dexterity modifier", signed(dex)], [`${ABILITY_NAMES[f.unarmored_ac]} modifier`, signed(abilityMod(f.unarmored_ac))]);
-  } else if (classes.includes("Barbarian")) {
-    formula = "Unarmored Defense: 10 + Dex + Con";
-    rows.push(["Unarmored Defense", 10], ["Dexterity modifier", signed(dex)], ["Constitution modifier", signed(abilityMod("con"))]);
-  } else if (classes.includes("Monk") && !shield) {
-    formula = "Unarmored Defense: 10 + Dex + Wis";
-    rows.push(["Unarmored Defense", 10], ["Dexterity modifier", signed(dex)], ["Wisdom modifier", signed(abilityMod("wis"))]);
   } else {
-    formula = "no armor: 10 + Dex modifier";
-    rows.push(["Unarmored", 10], ["Dexterity modifier", signed(dex)]);
+    // Without armor, the best way the character has of working out AC:
+    // Mage Armor, a feature with unarmored_ac (Unarmored Defense, Draconic
+    // Resilience), or 10 + Dex. Data without the field: Unarmored Defense
+    // by class, as the SRD gives it.
+    const ways = [{ formula: "no armor: 10 + Dex modifier", rows: [["Unarmored", 10], ["Dexterity modifier", signed(dex)]], ac: 10 + dex }];
+    if (effectActive("Mage Armor") && effectTarget("Mage Armor") !== "other") {
+      ways.push({ formula: "Mage Armor: 13 + Dex modifier", rows: [["Mage Armor (active)", 13], ["Dexterity modifier", signed(dex)]], ac: 13 + dex });
+    }
+    const feature = (name, ability, cls) => ({ formula: `${name}${cls ? ` (${cls})` : ""}: 10 + Dex + ${abbr(ability)}`, ac: 10 + dex + abilityMod(ability),
+      rows: [[name, 10], ["Dexterity modifier", signed(dex)], [`${ABILITY_NAMES[ability]} modifier`, signed(abilityMod(ability))]] });
+    const withData = reachedFeatures().filter((f) => f.unarmored_ac);
+    for (const f of withData) if (!(shield && f.unarmored_no_shield)) ways.push(feature(f.name, f.unarmored_ac, withData.length > 1 ? f.class : ""));
+    const byData = (cls) => withData.some((f) => f.class === cls && f.name === "Unarmored Defense");
+    if (classes.includes("Barbarian") && !byData("Barbarian")) ways.push(feature("Unarmored Defense", "con"));
+    if (classes.includes("Monk") && !shield && !byData("Monk")) ways.push(feature("Unarmored Defense", "wis"));
+    const best = ways.reduce((a, b) => (b.ac >= a.ac ? b : a)); // on a tie, the feature
+    formula = best.formula;
+    rows.push(...best.rows);
+    if (ways.length > 2) notes.push(`The best of: ${ways.slice(1).map((w) => `${w.formula.split(":")[0]} ${w.ac}`).join(", ")} (before a Shield and bonuses).`);
+    for (const f of withData.filter((x) => shield && x.unarmored_no_shield)) notes.push(`${f.name} (${f.class}): not with a Shield.`);
   }
   if (shield) {
     // SRD 5.2.1: a Shield only adds to AC if you have training with it.

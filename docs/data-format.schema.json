@@ -942,6 +942,16 @@
             }
           ]
         },
+        "unarmored_no_shield": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "uses": {
           "anyOf": [
             {
@@ -1061,6 +1071,9 @@
         ],
         "speed_unless": [
           "speed_bonus"
+        ],
+        "unarmored_no_shield": [
+          "unarmored_ac"
         ],
         "uses": [
           "uses_reset"
