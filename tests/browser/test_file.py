@@ -23,7 +23,7 @@ def test_new_character_from_the_start_screen(page, context, errors, blank, tmp_p
     page.wait_for_selector("#start-rules-status .rules-sources")
     assert "SRD 5.2.1" in text(page, "#start-rules-status")
     page.fill("#start-name", "Mira Thornfield")
-    page.press("#start-name", "Enter")
+    page.click("#start-create")  # a blank sheet (Enter opens the wizard)
     page.wait_for_selector(".layout:not([hidden])")
     assert page.title() == "Mira Thornfield — Tome"
     assert "System Reference Document 5.2.1" in text(page, "#attribution")

@@ -1,6 +1,29 @@
 # Character creation
 
-Tome makes a level 1 character from a handful of choices: class, background, species, ability scores, skills, equipment and spells. The same rules check the choices however they're made, and every problem says what would fix it.
+Tome makes a level 1 character from a handful of choices: class, background, species, ability scores, skills, equipment and spells. Make them in the wizard on the start screen, or write them in a file for [`make-sheet.js`](Making-sheets.md). The same rules check the choices either way, and every problem says what would fix it.
+
+## The wizard
+
+On the start screen, choose rules data, type a name and press **Make a character…** (or Enter).
+
+![The ability scores step: standard array, with the background's +2 and +1](images/wizard.png)
+
+1. **Class:** hit die, saving throws, armor and spellcasting at a glance, with the class's rules text on demand.
+2. **Origin:** background (its ability increases, skills, tool and origin feat), species, lineage and size where the species has them, and two languages.
+3. **Ability scores:** the standard array, point buy (with the points left), rolls (4d6, dropping the lowest, rolled in the page) or scores typed in. Then the background's +2 and +1, or +1 to all three.
+4. **Skills:** the class's picks, with the background's skills already counted, and weapons to master for classes with Weapon Mastery.
+5. **Equipment:** the class's and background's options (items or gold), and a pick wherever an option offers one, such as a Holy Symbol.
+6. **Spells:** for spellcasters, cantrips and level 1 spells from the class's list, with a line about each.
+7. **Details:** name, player, alignment and personality, all but the name optional.
+8. **Review:** the finished character, or a list of what's left to choose, each with a button to its step.
+
+![The review step: the finished character before it's made](images/wizard-review.png)
+
+- **Moving around:** Back, Next, or any step from the list at the top. Changing an earlier choice clears only the later choices it makes wrong (a new class clears its skills, equipment and spells) and says which.
+- **Nothing is made until Create.** **Create** opens the character on the sheet; **Create and save…** also asks where to save it. Its history starts with a version labelled "Created".
+- **Skip to a blank sheet** leaves the wizard for an empty sheet to fill in yourself, as does **Blank sheet** on the start screen. **Cancel** goes back to the start screen, with the rules data still chosen.
+
+## Choices files
 
 The choices are flat JSON: keys with plain values, or lists of names.
 

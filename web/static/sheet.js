@@ -5351,7 +5351,16 @@ function showStart() {
   });
   const name = h("input", { id: "start-name", placeholder: "New character name", "aria-label": "New character name" });
   const create = () => startSheet({ character: newCharacter(name.value), rules: chosen });
-  name.addEventListener("keydown", (e) => { if (e.key === "Enter") create(); });
+  // The wizard (wizard.js) needs rules data with classes in it.
+  const guided = () => {
+    if (!chosen?.records?.some((r) => r.kind === "class")) {
+      toast(chosen ? "These rules data files have no classes to choose from. Add a file that has them, or start a blank sheet." : "Choose rules data files first: the wizard offers what they contain.", 6000);
+      files.focus();
+      return;
+    }
+    openWizard({ rules: chosen, name: name.value });
+  };
+  name.addEventListener("keydown", (e) => { if (e.key === "Enter") guided(); });
   const openFile = async (file, handle = null) => {
     try {
       const sheet = readSheetFile(await file.text());
@@ -5381,7 +5390,10 @@ function showStart() {
       files, status),
     h("section", { class: "card start-step" },
       h("h2", {}, "New character"),
-      h("div", { class: "new-char" }, name, h("button", { type: "button", class: "primary", id: "start-create", onclick: create }, "Create"))),
+      h("p", { class: "hint" }, "Make a character step by step, with every choice checked against the rules data, or start a blank sheet and fill it in yourself."),
+      h("div", { class: "new-char" }, name,
+        h("button", { type: "button", class: "primary", id: "start-wizard", onclick: guided }, "Make a character…"),
+        h("button", { type: "button", id: "start-create", onclick: create }, "Blank sheet"))),
     h("section", { class: "card start-step" },
       h("h2", {}, "Open a sheet"),
       h("p", { class: "hint" }, "Open a character's file to carry on with it in this version of Tome. Saving writes this version into it. " +

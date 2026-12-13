@@ -16,7 +16,7 @@ A 5E-compatible character sheet that does the bookkeeping for you, in **one HTML
 ## Quick start
 
 1. Download `tome.html` from the [latest release](https://github.com/ashahide/tome/releases/latest), or build it with `node scripts/build.js`.
-2. Open it, choose rules data (to try it, [`tests/data/srd-5.2.1.jsonl`](tests/data/srd-5.2.1.jsonl)), type a name and press **Create**.
+2. Open it, choose rules data (to try it, [`tests/data/srd-5.2.1.jsonl`](tests/data/srd-5.2.1.jsonl)), type a name and press **Make a character…**: the wizard takes you through class, origin, scores, skills, equipment and spells.
 3. Press **Save**. That file is your character: open it next time.
 
 To make sheets without the browser, for a party of pregenerated characters say, use [`scripts/make-sheet.js`](https://github.com/ashahide/tome/wiki/Making-sheets).
