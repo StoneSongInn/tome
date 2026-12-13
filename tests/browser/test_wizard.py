@@ -120,17 +120,46 @@ def test_make_a_caster_with_rolled_scores_and_spells(wizard, page):
     nxt(page)
     assert heading(page) == "Spells"
     assert "Choose 3 cantrips: 0 chosen." in text(page, ".wiz-body")
+    own = page.locator("#wizard fieldset:not(#wiz-feat-spells)")
     for name in ["Fire Bolt", "Light", "Mage Hand", "Magic Missile", "Shield", "Sleep", "Detect Magic"]:
-        tick(page, name)
+        own.locator(f"label.wiz-choice:has(b:text-is('{name}')) input").check()
+    # The Sage's origin feat: Magic Initiate (Wizard), its list already chosen.
+    feat = page.locator("#wiz-feat-spells")
+    assert "Magic Initiate (Wizard) (your origin feat)" in feat.locator("legend").inner_text()
+    assert feat.locator("label.wiz-field:has(> span:text-is('Spell list'))").count() == 0
+    feat.locator("label.wiz-field:has(> span:text-is('Spellcasting ability')) select").select_option("int")
+    for name in ["Minor Illusion", "Ray of Frost", "Feather Fall"]:
+        feat.locator(f"label.wiz-choice:has(b:text-is('{name}')) input").check()
     nxt(page)
     nxt(page)
     assert heading(page) == "Review"
     page.click("#wiz-create")
     page.wait_for_selector(".layout:not([hidden])")
     assert page.evaluate("state.gp") == 55 + 50
-    assert sorted(page.evaluate("state.spells.map(s => s.name)")) == ["Detect Magic", "Fire Bolt", "Light", "Mage Hand", "Magic Missile", "Shield", "Sleep"]
+    assert sorted(page.evaluate("state.spells.filter(s => s.class === 'Wizard').map(s => s.name)")) == [
+        "Detect Magic", "Fire Bolt", "Light", "Mage Hand", "Magic Missile", "Shield", "Sleep"]
+    assert sorted(page.evaluate("state.spells.filter(s => s.class === 'Magic Initiate (Wizard)').map(s => s.name)")) == ["Feather Fall", "Minor Illusion", "Ray of Frost"]
+    assert page.evaluate("state.features[0].spell_ability") == "int"
     assert page.evaluate("state.int") == 16
     assert page.evaluate("dirty") is True  # made, not saved yet
+    # The feat's block on the Spells page.
+    page.goto(page.url.split("#")[0] + "#spells")
+    assert "2/2" in text(page, "#spellcasting .feat-caster") and "1/1" in text(page, "#spellcasting .feat-caster")
+
+
+def test_a_fighter_with_an_origin_feat_that_grants_spells(wizard, page):
+    tick(page, "Fighter")
+    nxt(page)
+    field(page, "Background").select_option("Acolyte")
+    assert "Spells" in text(page, ".wiz-steps")  # not a caster, but Magic Initiate (Cleric) grants spells
+    page.click("#wizard .wiz-steps button:text('Spells')")
+    feat = page.locator("#wiz-feat-spells")
+    assert "Magic Initiate (Cleric)" in feat.inner_text()
+    feat.locator("label.wiz-choice:has(b:text-is('Guidance')) input").check()
+    page.click("#wizard .wiz-steps button:text('Origin')")
+    field(page, "Background").select_option("Soldier")
+    assert "feat cantrips" in page.inner_text(".toast")
+    assert "Spells" not in text(page, ".wiz-steps")
 
 
 def test_a_multiclass_character_above_level_1(wizard, page):

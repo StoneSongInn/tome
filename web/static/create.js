@@ -33,7 +33,9 @@ const Create = (() => {
     const s = suggest(String(word), options);
     return s.length ? ` (did you mean ${s.map(quote).join(" or ")}?)` : "";
   };
-  const plural = (what) => (what.includes(" to ") ? what.replace(" to ", "s to ") : `${what}s`); // "weapon to master" -> "weapons to master"
+  // "weapon to master" -> "weapons to master", "spell for a feat" -> "spells for a feat"
+  const plural = (what) => (/ (to|for) /.test(what) ? what.replace(/ (to|for) /, "s $1 ") : `${what}s`);
+  const lc = (s) => String(s).trim().toLowerCase();
   const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const mod = (score) => Math.floor((score - 10) / 2);
 
@@ -59,6 +61,7 @@ const Create = (() => {
     plus_2: "string", plus_1: "strings", masteries: "strings", languages: "strings",
     class_equipment: "string", background_equipment: "string", equipment_picks: "strings",
     hp_method: "string", hp_rolls: "ints", feats: "strings", improvements: "strings",
+    feat_list: "string", feat_ability: "string", feat_cantrips: "strings", feat_spells: "strings",
     ...Object.fromEntries(SLOTS.flatMap((s) => [[s.class, "string"], [s.level, "int"], [s.subclass, "string"], [s.cantrips, "strings"],
       [s.spells, "strings"], [s.skills, "strings"]])),
     ...Object.fromEntries(TEXT.map((k) => [k, "string"])),
@@ -158,6 +161,21 @@ const Create = (() => {
   // A class's skill options: its list, or every skill.
   const skillOptions = (ix, cls) => (cls?.skill_choices?.choose?.from || (ix.ref.skills || []).map((s) => s.name)).map((n) => ix.skill(n)?.name || n);
 
+  // What a background's feat grants in spells, or null.
+  function featSpells(ix, bg) {
+    if (!bg?.feat) return null;
+    const fc = R.featChoice(bg.feat, (ix.ref.feats || []).map((f) => f.name));
+    const feat = fc && ix.feat(fc.feat);
+    if (!feat?.spell_lists?.length) return null;
+    const fixed = fc.choice ? feat.spell_lists.find((l) => same(l, fc.choice)) || null : feat.spell_lists.length === 1 ? feat.spell_lists[0] : null;
+    const of = (list, test) => (ix.ref.spells || []).filter((s) => s.classes.some((x) => same(x, list || "")) && test(s.level)).map((s) => s.name);
+    return {
+      name: bg.feat, feat: feat.name, list: fixed, lists: fixed ? [fixed] : feat.spell_lists, abilities: feat.spell_abilities,
+      cantrips: feat.spell_cantrips, spells: feat.spell_count, level: feat.spell_level, alwaysPrepared: feat.spells_always_prepared,
+      cantripList: (list) => of(list, (l) => l === 0), spellList: (list) => (feat.spell_count ? of(list, (l) => l === feat.spell_level) : []),
+    };
+  }
+
   // ---------------------------------------------------------------- options
   function options(built) {
     const ix = index(built);
@@ -219,6 +237,10 @@ const Create = (() => {
         return { count: Math.min(c?.multiclass_skill_count || 0, from.length), from };
       },
       hitDie: (cls) => ix.cls(cls)?.hit_die || 0,
+      // The spells a background's origin feat grants, or null: how many,
+      // from which lists (one when the background names it), with which
+      // abilities, and the spells of a list to choose from.
+      featSpells: (background) => featSpells(ix, ix.background(background)),
     };
   }
 
@@ -496,6 +518,27 @@ const Create = (() => {
       else if (c[x.slot.spells]) bad(`${x.slot.spells}: a level ${x.level} ${x.name} prepares no spells`);
     }
 
+    // The origin feat's spells (Magic Initiate): its list, ability, cantrips and spells.
+    const fsp = bg ? featSpells(ix, bg) : null;
+    let featList = null, featAbility = null, featCantrips = [], featSpellList = [];
+    if (fsp) {
+      featList = fsp.list;
+      if (!featList) featList = pick("feat_list", fsp.lists, `the spell list for ${fsp.name}`);
+      else if (c.feat_list !== undefined && !same(c.feat_list, featList)) bad(`feat_list: ${bgName}'s ${fsp.name} uses the ${featList} list; leave feat_list out`);
+      if (fsp.abilities.length === 1) featAbility = fsp.abilities[0];
+      else if (c.feat_ability === undefined) bad(`feat_ability: choose the ability ${fsp.name}'s spells are cast with: ${fsp.abilities.join(", ")}`);
+      else if (!fsp.abilities.includes(lc(c.feat_ability))) bad(`feat_ability: ${quote(c.feat_ability)} isn't one of ${fsp.abilities.join(", ")}${meant(c.feat_ability, fsp.abilities)}`);
+      else featAbility = lc(c.feat_ability);
+      if (featList) {
+        if (fsp.cantrips) featCantrips = picks("feat_cantrips", fsp.cantripList(featList), fsp.cantrips, `${featList} cantrip for ${fsp.name}`);
+        if (fsp.spells) featSpellList = picks("feat_spells", fsp.spellList(featList), fsp.spells, `level ${fsp.level} ${featList} spell for ${fsp.name}`);
+      }
+    } else {
+      for (const k of ["feat_list", "feat_ability", "feat_cantrips", "feat_spells"]) {
+        if (c[k] !== undefined) bad(`${k}: ${bgName ? `${bgName}'s origin feat` : "the origin feat"} grants no spells; leave ${k} out`);
+      }
+    }
+
     // Hit points: the first class's die at level 1, then fixed or rolled.
     const hpMethod = c.hp_method ?? "fixed";
     const dice = classes.flatMap((x, i) => Array.from({ length: x.level - (i === 0 ? 1 : 0) }, () => x.ref.hit_die));
@@ -544,9 +587,15 @@ const Create = (() => {
         const equipped = !!ref && (isWeapon(ref) || (ARMOR_TYPE[ref.type] !== undefined && trainedArmor(cls, ref)));
         return { name: it.name, quantity: it.quantity, weight: null, equipped, attuned: false, notes: it.note || "" };
       }),
-      spells: spellsOut.map((s) => ({ name: s.name, class: s.class, prepared: s.prepared, always_prepared: false, notes: "" })),
+      spells: [
+        ...spellsOut.map((s) => ({ name: s.name, class: s.class, prepared: s.prepared, always_prepared: false, notes: "" })),
+        // The origin feat's spells, with the feat as their source.
+        ...featCantrips.map((name) => ({ name, class: bg.feat, prepared: false, always_prepared: false, notes: "" })),
+        ...featSpellList.map((name) => ({ name, class: bg.feat, prepared: true, always_prepared: !!fsp.alwaysPrepared, notes: "" })),
+      ],
       features: [
-        ...(bg.feat ? [{ name: bg.feat, source: "background", text: featText(bg.feat_ref || bg.feat) }] : []),
+        ...(bg.feat ? [{ name: bg.feat, source: "background", text: featText(bg.feat_ref || bg.feat),
+          ...(featAbility ? { spell_ability: featAbility } : {}), ...(fsp && !fsp.list ? { spell_list: featList } : {}) }] : []),
         // Ability Score Improvement (a repeatable General feat of increases only) shows in the scores, not as a feature.
         ...feats.filter((f) => !(f.category === "general" && ix.feat(f.name).repeatable && increases(ix.feat(f.name)).count))
           .map((f) => ({ name: f.name, source: "feat", text: featText(f.name) })),
@@ -848,6 +897,15 @@ const Create = (() => {
     if (improvements.length) choices.improvements = improvements;
     if (spl.cantrips) choices.cantrips = spl.cantripList.slice(0, spl.cantrips);
     if (spl.prepared) choices.spells = spl.spellList.slice(0, spl.prepared);
+    // The origin feat's spells: the first list, the best of its abilities.
+    const fsp = featSpells(ix, bg);
+    if (fsp) {
+      const list = fsp.list || fsp.lists[0];
+      if (!fsp.list) choices.feat_list = list;
+      if (fsp.abilities.length > 1) choices.feat_ability = [...fsp.abilities].sort((a, b) => (now[b] ?? 0) - (now[a] ?? 0))[0];
+      if (fsp.cantrips) choices.feat_cantrips = fsp.cantripList(list).slice(0, fsp.cantrips);
+      if (fsp.spells) choices.feat_spells = fsp.spellList(list).slice(0, fsp.spells);
+    }
     return choices;
   }
 

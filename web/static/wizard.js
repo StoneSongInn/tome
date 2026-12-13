@@ -17,7 +17,7 @@ const WIZARD_STEPS = [
   { id: "levels", title: "Feats and hit points", keys: ["feats", "improvements", "hp_method", "hp_rolls"] },
   { id: "skills", title: "Skills", keys: ["skills", "skills_2", "skills_3", "masteries"] },
   { id: "equipment", title: "Equipment", keys: ["class_equipment", "background_equipment", "equipment_picks"] },
-  { id: "spells", title: "Spells", keys: ["cantrips", "spells", "cantrips_2", "spells_2", "cantrips_3", "spells_3"] },
+  { id: "spells", title: "Spells", keys: ["cantrips", "spells", "cantrips_2", "spells_2", "cantrips_3", "spells_3", "feat_list", "feat_ability", "feat_cantrips", "feat_spells"] },
   { id: "details", title: "Details", keys: ["name", "player", "alignment", "personality", "ideals", "bonds", "flaws", "appearance", "backstory"] },
   { id: "review", title: "Review", keys: [] },
 ];
@@ -84,7 +84,7 @@ return function openWizard({ rules, name = "" }) {
       }
     }
     if (k === "background" && before.background !== W.background) {
-      clear("plus_2", "plus_1", "background_equipment"); clearPicks("background");
+      clear("plus_2", "plus_1", "background_equipment", "feat_list", "feat_ability", "feat_cantrips", "feat_spells"); clearPicks("background");
       const known = opts.skills(W.class, W.background).known.map(lc);
       if (listOf("skills").some((s) => known.includes(lc(s)))) { set("skills", listOf("skills").filter((s) => !known.includes(lc(s)))); cleared.push("skills"); }
     }
@@ -98,7 +98,8 @@ return function openWizard({ rules, name = "" }) {
   }
 
   const castsAs = (x) => { const s = opts.spells(x.class, x.level); return s.cantrips > 0 || s.prepared > 0; };
-  const casts = () => classList().some(castsAs);
+  const featSpells = () => (W.background ? opts.featSpells(W.background) : null);
+  const casts = () => classList().some(castsAs) || !!featSpells();
   // Feats and hit points: only above level 1, or when level 1 grants a feat (a Fighter's Fighting Style).
   const levels = () => totalLevel() > 1 || opts.featGrants(classList()).length > 0;
   const steps = () => WIZARD_STEPS.filter((s) => (s.id !== "spells" || casts()) && (s.id !== "levels" || levels()));
@@ -322,8 +323,8 @@ return function openWizard({ rules, name = "" }) {
     },
     spells() {
       const summary = (n) => { const sp = built.ref.spells.find((x) => x.name === n); return sp ? ` ${sp.level ? `level ${sp.level} ` : ""}${lc(sp.school || "")}${sp.summary ? ` — ${sp.summary}` : ""}` : ""; };
-      const several = classList().filter(castsAs).length > 1;
-      return classList().filter(castsAs).flatMap((x) => {
+      const several = classList().filter(castsAs).length > 1 || !!featSpells();
+      return [...classList().filter(castsAs).flatMap((x) => {
         const s = opts.spells(x.class, x.level), { cantrips: ck, spells: sk } = x.slot;
         const of = several ? `${x.class} ` : "";
         return [
@@ -332,7 +333,7 @@ return function openWizard({ rules, name = "" }) {
           s.prepared ? h("fieldset", { class: "wiz-group" }, h("legend", {}, `${of}Prepared spells${s.maxSpell > 1 ? ` (level 1 to ${s.maxSpell})` : ""}`), counted(s.prepared, listOf(sk).length, "spell"),
             h("div", { class: "wiz-list" }, ...s.spellList.map((n) => check(n, listOf(sk).includes(n), n, (e) => { toggle(sk, n, e.target.checked); render(); }, summary(n))))) : null,
         ];
-      });
+      }), ...featSection(summary)];
     },
     details() {
       const text = (k, label, area = false) => h("label", { class: "wiz-field" }, h("span", {}, label),
@@ -372,6 +373,25 @@ return function openWizard({ rules, name = "" }) {
       ];
     },
   };
+
+  // The origin feat's spells (Magic Initiate): list, ability, cantrips and spells.
+  function featSection(summary) {
+    const f = featSpells();
+    if (!f) return [];
+    const list = f.list || W.feat_list;
+    const box = h("fieldset", { class: "wiz-group", id: "wiz-feat-spells" }, h("legend", {}, `${f.name} (your origin feat)`),
+      h("p", { class: "hint" }, `${f.feat} gives ${[f.cantrips ? `${f.cantrips} cantrip${f.cantrips > 1 ? "s" : ""}` : "", f.spells ? `${f.spells} level ${f.level} spell${f.spells > 1 ? "s" : ""}${f.alwaysPrepared ? ", always prepared" : ""}` : ""].filter(Boolean).join(" and ")}, cast with the ability you choose.`),
+      h("div", { class: "wiz-row" },
+        f.list ? null : select("Spell list", f.lists, W.feat_list, (v) => { set("feat_list", v); set("feat_cantrips", null); set("feat_spells", null); render(); }),
+        f.abilities.length > 1 ? select("Spellcasting ability", f.abilities.map((a) => [a, `${ABILITY_LABEL[a]} (${(W[a] ?? 0) + (W.plus_2 === a ? 2 : 0) + (listOf("plus_1").includes(a) ? 1 : 0)})`]), W.feat_ability,
+          (v) => { set("feat_ability", v); render(); }) : null));
+    if (list) {
+      const group = (k, n, from, what) => (n ? [counted(Math.min(n, from.length), listOf(k).length, what),
+        h("div", { class: "wiz-list" }, ...from.map((x) => check(x, listOf(k).includes(x), x, (e) => { toggle(k, x, e.target.checked); render(); }, summary(x))))] : []);
+      box.append(...group("feat_cantrips", f.cantrips, f.cantripList(list), `${list} cantrip`), ...group("feat_spells", f.spells, f.spellList(list), `level ${f.level} ${list} spell`));
+    }
+    return [box];
+  }
 
   function rollScores() {
     const d6 = () => { const b = new Uint32Array(1); crypto.getRandomValues(b); return (b[0] % 6) + 1; };
