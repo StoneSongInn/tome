@@ -6,8 +6,9 @@
 web/tome.html            the page: the sheet and the start screen
 web/static/              sheet.js and sheet.css, rules.js (reading and checking data
                          files), create.js (characters from choices), history.js (saved
-                         versions), sheetfile.js (writing sheet files), fuzzy.js, ask.js,
-                         whatif.js
+                         versions), sheetfile.js (writing sheet files), wizard.js
+                         (character creation), levelup.js (the Level up dialog),
+                         fuzzy.js, ask.js, whatif.js
 scripts/build.js         inlines everything into dist/tome.html (Node, no dependencies)
 scripts/lint-data.js     checks, fixes and converts rules data files
 scripts/make-sheet.js    makes sheet files from character choices

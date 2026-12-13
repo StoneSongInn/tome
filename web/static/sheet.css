@@ -230,6 +230,7 @@ button.link:hover { color: var(--accent); text-decoration: underline; }
 }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
 .section-head h2, .section-head h3 { margin: 0; }
+.head-actions { display: flex; gap: 0.4rem; }
 .section-head.sub { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.8rem; flex-wrap: wrap; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
 @media (max-width: 600px) { .split { grid-template-columns: 1fr; } }
@@ -982,6 +983,9 @@ footer.legal p { margin: 0 0 0.5rem; }
 .warn-soft { color: var(--warn); }
 .wiz-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
 .wiz-spacer { flex: 1; }
+#levelup-dialog .dialog-body { display: grid; gap: 0.6rem; }
+.lu-scroll { max-height: 14rem; overflow-y: auto; }
+.lu-changes h3, .lu-left h3 { margin-top: 0.3rem; }
 .wiz-nav .link { font-size: 0.9rem; color: var(--ink-soft); }
 @media (max-width: 600px) {
   .new-char { flex-wrap: wrap; }
