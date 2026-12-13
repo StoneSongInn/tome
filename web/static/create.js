@@ -773,6 +773,9 @@ const Create = (() => {
     }
     for (const k of TEXT) if (c[k]) character[k] = c[k];
     character.resources = expectedUses(ix, character).map((u) => ({ name: u.name, max: u.max, used: 0, reset: u.reset }));
+    // The choices it was made from, to rebuild it later; the free text only
+    // matters on the sheet. Level up adds each level's choices.
+    character.build = { choices: Object.fromEntries(Object.entries(c).filter(([k]) => k !== "name" && !TEXT.includes(k))), levels: [] };
     return { problems: [], character };
   }
 
@@ -1036,6 +1039,9 @@ const Create = (() => {
       if (r.reset !== u.reset) { what.push(RESET_WORDS[u.reset]); r.reset = u.reset; }
       if (what.length) changes.push(`${u.name}: ${what.join(", ")}`);
     }
+    // Without its creation choices a character can't be rebuilt, so only a
+    // character that has them records its levels.
+    if (Array.isArray(next.build?.levels)) next.build.levels.push({ ...c, class: className });
     return { problems: [], character: next, changes };
   }
 

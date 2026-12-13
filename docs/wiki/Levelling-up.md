@@ -28,6 +28,7 @@ Anything still to choose is listed under the choices, and **Level up** stays dis
 - **Training:** a new class adds its multiclass armor, weapons and tools (for example, a Rogue adds Light armor and Thieves' Tools), and the skill chosen.
 - **Spells:** the new cantrips, and the new spells, prepared.
 - **Weapon Mastery:** the new weapons.
+- **The choices:** a character made in the wizard or from choices keeps them in its file; the level's choices are added to them.
 
 The sheet works out the rest: proficiency bonus, spell slots (including a multiclass spellcaster's), Hit Dice, attack and spell numbers.
 
