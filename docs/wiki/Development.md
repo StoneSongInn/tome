@@ -5,13 +5,17 @@
 ```
 web/tome.html            the page: the sheet and the start screen
 web/static/              sheet.js and sheet.css, rules.js (reading and checking data
-                         files), history.js (saved versions), fuzzy.js, ask.js, whatif.js
+                         files), create.js (characters from choices), history.js (saved
+                         versions), sheetfile.js (writing sheet files), fuzzy.js, ask.js,
+                         whatif.js
 scripts/build.js         inlines everything into dist/tome.html (Node, no dependencies)
+scripts/lint-data.js     checks, fixes and converts rules data files
 scripts/wiki.js          builds this wiki from docs/wiki/ and the repository's docs
 docs/data-format.md      the rules data format
 docs/wiki/               this wiki's pages and images
 examples/                an invented example data file
-tests/js/                unit tests (node --test): the data loader, history, fuzzy matching
+tests/js/                unit tests (node --test): the data loader, character creation,
+                         sheet files, history, fuzzy matching, the data linter
 tests/browser/           browser tests (pytest + Playwright) and their test character
 tests/data/              SRD 5.2.1 rules data for the tests
 .github/                 CI, the wiki and releases; the pull request template

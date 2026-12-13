@@ -57,3 +57,23 @@ def test_a_made_fighter_has_the_numbers_of_the_rules(page, blank, rules_data, tm
     assert "str" in page.evaluate("state.saves")
     names = page.evaluate("attackRows().map(a => a.name)")
     assert "Greatsword" in names
+
+
+def test_a_generated_sheet_file_opens_from_the_start_screen(page, blank, made):
+    """A sheet written by SheetFile.page (as the wizard and make-sheet.js write them) opens like a saved one."""
+    script = f"""
+      const S = require('./web/static/sheetfile.js'), R = require('./web/static/rules.js'), fs = require('fs');
+      const c = {json.dumps(made["Cleric"])};
+      const rules = R.load([{{ name: 'srd-5.2.1.jsonl', data: fs.readFileSync({json.dumps(str(RULES))}) }}]);
+      process.stdout.write(S.page(fs.readFileSync({json.dumps(str(blank))}, 'utf8'), {{ character: c, rules, history: S.created(c) }}));
+    """
+    sheet = subprocess.run(["node", "-e", script], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    page.goto(blank.as_uri())
+    page.evaluate("([t, n]) => { window.__openText = t; window.__openName = n; }", [sheet, "example-cleric.html"])
+    page.click("#start-open")
+    page.wait_for_selector(".layout:not([hidden])")
+    assert page.evaluate("state.name") == "Example Cleric"
+    assert page.evaluate("RULES.sources[0].title") == "SRD 5.2.1"
+    page.click("#btn-history")
+    page.wait_for_selector("#history-dialog .history-row")
+    assert "Created" in text(page, "#history-dialog .history-row >> nth=0")
