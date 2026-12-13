@@ -55,6 +55,11 @@ def test_make_a_fighter_step_by_step(wizard, page):
     assert "17 (+3)" in text(page, ".wiz-scores")
     nxt(page)
 
+    assert heading(page) == "Feats and hit points"  # a level 1 Fighter has a Fighting Style feat
+    field(page, "Fighter level 1: Fighting Style feat").select_option("Great Weapon Fighting")
+    assert "Hit points" not in text(page, ".wiz-body")  # nothing to choose at level 1
+    nxt(page)
+
     assert heading(page) == "Skills"
     assert "From Soldier: Athletics, Intimidation" in text(page, ".wiz-body")
     tick(page, "Perception")
@@ -77,6 +82,7 @@ def test_make_a_fighter_step_by_step(wizard, page):
     summary = dict(page.evaluate("[...document.querySelectorAll('.wiz-summary tr')].map(r => [r.cells[0].textContent, r.cells[1].textContent])"))
     assert summary["Character"] == "Warden of the Road: Human Fighter 1, Soldier"
     assert summary["Hit points"] == "12"
+    assert summary["Feats"] == "Great Weapon Fighting"
     assert "Arrow ×20" in summary["Equipment"]
     page.click("#wiz-create-save")
     page.wait_for_selector(".layout:not([hidden])")
@@ -125,6 +131,81 @@ def test_make_a_caster_with_rolled_scores_and_spells(wizard, page):
     assert sorted(page.evaluate("state.spells.map(s => s.name)")) == ["Detect Magic", "Fire Bolt", "Light", "Mage Hand", "Magic Missile", "Shield", "Sleep"]
     assert page.evaluate("state.int") == 16
     assert page.evaluate("dirty") is True  # made, not saved yet
+
+
+def test_a_multiclass_character_above_level_1(wizard, page):
+    tick(page, "Fighter")
+    field(page, "Fighter level").select_option("3")
+    field(page, "Fighter Subclass").select_option("Champion")
+    field(page, "Second class").select_option("Rogue")
+    field(page, "Rogue level").select_option("2")
+    assert "Character level 5." in text(page, ".wiz-body")
+    nxt(page)
+    field(page, "Background").select_option("Soldier")
+    field(page, "Species").select_option("Human")
+    field(page, "Size").select_option("medium")
+    tick(page, "Dwarvish")
+    tick(page, "Giant")
+    nxt(page)
+    for ability, score in zip(["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"], [15, 13, 14, 8, 12, 10], strict=True):
+        page.select_option(f"#wizard select[aria-label='{ability}']", str(score))
+    field(page, "+2").select_option("str")
+    field(page, "+1").select_option("con")
+    nxt(page)
+    assert heading(page) == "Feats and hit points"
+    field(page, "Fighter level 1: Fighting Style feat").select_option("Defense")
+    assert "(d10, d10, d8, d8)" in text(page, ".wiz-body")
+    page.locator("input[name='wiz-hp'][value='rolled']").check()
+    page.click("#wiz-roll-hp")
+    rolls = page.evaluate("[...document.querySelectorAll('#wizard .wiz-grid input')].map(i => Number(i.value))")
+    assert len(rolls) == 4 and all(1 <= r <= 10 for r in rolls)
+    page.locator("input[name='wiz-hp'][value='fixed']").check()
+    nxt(page)
+    assert heading(page) == "Skills"
+    def tick_in(legend, name):
+        page.locator(f"#wizard fieldset:has(legend:text('{legend}')) label.wiz-choice:has(b:text-is('{name}')) input").check()
+
+    for name in ["Perception", "Survival"]:
+        tick_in("Fighter skills", name)
+    tick_in("Rogue skill", "Stealth")
+    for name in ["Greatsword", "Flail", "Longbow"]:  # 3 at Fighter 3: the most either class gives
+        tick_in("Weapon Mastery", name)
+    nxt(page)
+    page.locator("input[name='wiz-class_equipment'][value='A']").check()
+    page.locator("input[name='wiz-background_equipment'][value='A']").check()
+    field(page, "the one chosen for the tool proficiency").select_option("Playing Cards")
+    page.click("#wizard .wiz-steps button:text('Review')")
+    assert page.locator(".wiz-problems").count() == 0, text(page, ".wiz-problems")
+    summary = dict(page.evaluate("[...document.querySelectorAll('.wiz-summary tr')].map(r => [r.cells[0].textContent, r.cells[1].textContent])"))
+    assert summary["Character"] == "Warden of the Road: Human Fighter (Champion) 3 / Rogue 2, Soldier"
+    assert summary["Hit points"] == str(12 + 8 + 8 + 7 + 7)  # d10 + Con 2, then fixed 6, 6, 5, 5 plus Con
+    assert "Thieves' Tools" in summary["Tools"] and "Stealth" in summary["Skills"]
+    page.click("#wiz-create")
+    page.wait_for_selector(".layout:not([hidden])")
+    assert page.evaluate("state.classes") == [{"class": "Fighter", "subclass": "Champion", "level": 3}, {"class": "Rogue", "subclass": "", "level": 2}]
+    assert page.evaluate("state.xp") == 6500
+    assert page.evaluate("profBonus()") == 3
+    assert "Fighter 3" in text(page, "#class-line") and "Rogue 2" in text(page, "#class-line")
+
+
+def test_a_level_5_caster_and_its_feat(wizard, page):
+    tick(page, "Wizard")
+    field(page, "Wizard level").select_option("5")
+    assert page.locator("#wizard select:has(option:text('Evoker'))").count() == 1
+    page.locator("#wizard select:has(option:text('Evoker'))").select_option("Evoker")
+    page.click("#wizard .wiz-steps button:text('Feats and hit points')")
+    field(page, "Wizard level 4: General feat").select_option("Ability Score Improvement")
+    raises = page.locator("#wizard .wiz-raises select")
+    assert raises.count() == 2
+    raises.nth(0).select_option("int")
+    raises.nth(1).select_option("int")
+    page.click("#wizard .wiz-steps button:text('Spells')")
+    assert "Prepared spells (level 1 to 3)" in text(page, ".wiz-body")
+    assert "Choose 4 cantrips" in text(page, ".wiz-body") and "Choose 9 spells" in text(page, ".wiz-body")
+    page.click("#wizard .wiz-steps button:text('Class')")
+    field(page, "Wizard level").select_option("2")
+    assert "cleared" in page.inner_text(".toast") and "feats" in page.inner_text(".toast")
+    assert page.locator("#wizard select:has(option:text('Evoker'))").count() == 0  # below level 3
 
 
 def test_review_lists_what_is_missing_and_goes_there(wizard, page):

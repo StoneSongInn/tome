@@ -22,11 +22,11 @@ function run(args) {
   return { status, out: lines.join("\n") };
 }
 // The choices --example prints, as an object.
-function example(cls) {
+function example(cls, ...more) {
   const write = process.stdout.write;
   let text = "";
   process.stdout.write = (s) => { text += s; return true; };
-  try { assert.equal(MakeSheet.main(["--example", cls, "--rules", SRD]), 0); } finally { process.stdout.write = write; }
+  try { assert.equal(MakeSheet.main(["--example", cls, ...more, "--rules", SRD]), 0); } finally { process.stdout.write = write; }
   return JSON.parse(text);
 }
 
@@ -74,6 +74,19 @@ test("--example gives choices that pass, for every SRD class", () => {
     assert.equal(status, 0, `${cls}: ${out}`);
   }
   assert.match(run(["--example", "Wizzard", "--rules", SRD]).out, /did you mean "Wizard"/);
+});
+
+test("--example --level gives a higher level character", () => {
+  const choices = example("Cleric", "--level", "7");
+  assert.equal(choices.level, 7);
+  assert.ok(choices.subclass && choices.feats.length === 1);
+  const dir = tmp(), file = path.join(dir, "c.json");
+  fs.writeFileSync(file, MakeSheet.pretty(choices));
+  assert.equal(run([file, "--rules", SRD, "-o", dir, "--template", TEMPLATE]).status, 0);
+  const sheet = SheetFile.read(fs.readFileSync(path.join(dir, "example-cleric.html"), "utf8"));
+  assert.deepEqual(sheet.character.classes.map((c) => c.level), [7]);
+  assert.equal(run(["--example", "Cleric", "--level", "21", "--rules", SRD]).status, 2);
+  assert.equal(run(["x.json", "--level", "3", "--rules", SRD]).status, 2); // --level is for --example
 });
 
 test("usage and rules data mistakes", () => {

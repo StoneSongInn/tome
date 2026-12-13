@@ -1,3 +1,7 @@
+{"kind": "class_level", "class": "Monk", "level": 4, "feat": "general"}
+{"kind": "class_level", "class": "Monk", "level": 8, "feat": "general"}
+{"kind": "class_level", "class": "Monk", "level": 12, "feat": "general"}
+{"kind": "class_level", "class": "Monk", "level": 16, "feat": "general"}
 {"kind": "source", "title": "SRD 5.2.1", "version": "5.2.1", "license": "CC-BY-4.0", "attribution": "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.", "url": "https://www.dndbeyond.com/srd"}
 {"kind": "skill", "name": "Acrobatics", "ability": "dex", "text": "Stay on your feet in a tricky situation, or perform an acrobatic stunt."}
 {"kind": "skill", "name": "Animal Handling", "ability": "wis", "text": "Calm or train an animal, or get an animal to behave in a certain way."}
@@ -143,152 +147,181 @@
 {"kind": "optional_feature", "name": "Visions of Distant Realms", "feature_type": "Eldritch Invocation", "prerequisite": "Warlock level 9+", "text": "You can cast Arcane Eye without expending a spell slot."}
 {"kind": "optional_feature", "name": "Whispers of the Grave", "feature_type": "Eldritch Invocation", "prerequisite": "Warlock level 7+", "text": "You can cast Speak with Dead without expending a spell slot."}
 {"kind": "optional_feature", "name": "Witch Sight", "feature_type": "Eldritch Invocation", "prerequisite": "Warlock level 15+", "text": "You have Truesight with a range of 30 feet."}
-{"kind": "class", "name": "Barbarian", "hit_die": 12, "saves": ["str", "con"], "subclass_title": "Barbarian Subclass", "armor_training": ["light", "medium", "shield"], "weapon_proficiencies": ["simple", "martial"], "skill_count": 2, "skill_options": ["animal handling", "athletics", "intimidation", "nature", "perception", "survival"]}
+{"kind": "class", "name": "Barbarian", "hit_die": 12, "saves": ["str", "con"], "subclass_title": "Barbarian Subclass", "armor_training": ["light", "medium", "shield"], "weapon_proficiencies": ["simple", "martial"], "skill_count": 2, "skill_options": ["animal handling", "athletics", "intimidation", "nature", "perception", "survival"], "primary_abilities": ["str"], "multiclass_armor": ["shield"], "multiclass_weapons": ["martial"]}
 {"kind": "class_level", "class": "Barbarian", "level": 1, "weapon_masteries": 2}
-{"kind": "class_level", "class": "Barbarian", "level": 4, "weapon_masteries": 3}
+{"kind": "class_level", "class": "Barbarian", "level": 4, "weapon_masteries": 3, "feat": "general"}
+{"kind": "class_level", "class": "Barbarian", "level": 8, "feat": "general"}
 {"kind": "class_level", "class": "Barbarian", "level": 10, "weapon_masteries": 4}
+{"kind": "class_level", "class": "Barbarian", "level": 12, "feat": "general"}
+{"kind": "class_level", "class": "Barbarian", "level": 16, "feat": "general"}
 {"kind": "class_level", "class": "Barbarian", "level": 19, "feat": "epic_boon"}
-{"kind": "class", "name": "Bard", "hit_die": 8, "saves": ["dex", "cha"], "spellcasting_ability": "cha", "caster_progression": "full", "subclass_title": "Bard Subclass", "armor_training": ["light"], "weapon_proficiencies": ["simple"], "tool_proficiencies": ["Choose three Musical Instruments"], "skill_count": 3}
+{"kind": "class", "name": "Bard", "hit_die": 8, "saves": ["dex", "cha"], "spellcasting_ability": "cha", "caster_progression": "full", "subclass_title": "Bard Subclass", "armor_training": ["light"], "weapon_proficiencies": ["simple"], "tool_proficiencies": ["Choose three Musical Instruments"], "skill_count": 3, "primary_abilities": ["cha"], "multiclass_armor": ["light"], "multiclass_tools": ["Choose one Musical Instrument"], "multiclass_skill_count": 1}
 {"kind": "class_level", "class": "Bard", "level": 1, "cantrips": 2, "prepared_spells": 4, "slots_1": 2}
 {"kind": "class_level", "class": "Bard", "level": 2, "prepared_spells": 5, "slots_1": 3}
 {"kind": "class_level", "class": "Bard", "level": 3, "prepared_spells": 6, "slots_1": 4, "slots_2": 2}
-{"kind": "class_level", "class": "Bard", "level": 4, "cantrips": 3, "prepared_spells": 7, "slots_2": 3}
+{"kind": "class_level", "class": "Bard", "level": 4, "cantrips": 3, "prepared_spells": 7, "slots_2": 3, "feat": "general"}
 {"kind": "class_level", "class": "Bard", "level": 5, "prepared_spells": 9, "slots_3": 2}
 {"kind": "class_level", "class": "Bard", "level": 6, "prepared_spells": 10, "slots_3": 3}
 {"kind": "class_level", "class": "Bard", "level": 7, "prepared_spells": 11, "slots_4": 1}
-{"kind": "class_level", "class": "Bard", "level": 8, "prepared_spells": 12, "slots_4": 2}
+{"kind": "class_level", "class": "Bard", "level": 8, "prepared_spells": 12, "slots_4": 2, "feat": "general"}
 {"kind": "class_level", "class": "Bard", "level": 9, "prepared_spells": 14, "slots_4": 3, "slots_5": 1}
 {"kind": "class_level", "class": "Bard", "level": 10, "cantrips": 4, "prepared_spells": 15, "slots_5": 2}
 {"kind": "class_level", "class": "Bard", "level": 11, "prepared_spells": 16, "slots_6": 1}
+{"kind": "class_level", "class": "Bard", "level": 12, "feat": "general"}
 {"kind": "class_level", "class": "Bard", "level": 13, "prepared_spells": 17, "slots_7": 1}
 {"kind": "class_level", "class": "Bard", "level": 15, "prepared_spells": 18, "slots_8": 1}
+{"kind": "class_level", "class": "Bard", "level": 16, "feat": "general"}
 {"kind": "class_level", "class": "Bard", "level": 17, "prepared_spells": 19, "slots_9": 1}
 {"kind": "class_level", "class": "Bard", "level": 18, "prepared_spells": 20, "slots_5": 3}
 {"kind": "class_level", "class": "Bard", "level": 19, "prepared_spells": 21, "slots_6": 2, "feat": "epic_boon"}
 {"kind": "class_level", "class": "Bard", "level": 20, "prepared_spells": 22, "slots_7": 2}
-{"kind": "class", "name": "Cleric", "hit_die": 8, "saves": ["wis", "cha"], "spellcasting_ability": "wis", "caster_progression": "full", "subclass_title": "Cleric Subclass", "armor_training": ["light", "medium", "shield"], "weapon_proficiencies": ["simple"], "skill_count": 2, "skill_options": ["history", "insight", "medicine", "persuasion", "religion"]}
+{"kind": "class", "name": "Cleric", "hit_die": 8, "saves": ["wis", "cha"], "spellcasting_ability": "wis", "caster_progression": "full", "subclass_title": "Cleric Subclass", "armor_training": ["light", "medium", "shield"], "weapon_proficiencies": ["simple"], "skill_count": 2, "skill_options": ["history", "insight", "medicine", "persuasion", "religion"], "primary_abilities": ["wis"], "multiclass_armor": ["light", "medium", "shield"]}
 {"kind": "class_level", "class": "Cleric", "level": 1, "cantrips": 3, "prepared_spells": 4, "slots_1": 2}
 {"kind": "class_level", "class": "Cleric", "level": 2, "prepared_spells": 5, "slots_1": 3}
 {"kind": "class_level", "class": "Cleric", "level": 3, "prepared_spells": 6, "slots_1": 4, "slots_2": 2}
-{"kind": "class_level", "class": "Cleric", "level": 4, "cantrips": 4, "prepared_spells": 7, "slots_2": 3}
+{"kind": "class_level", "class": "Cleric", "level": 4, "cantrips": 4, "prepared_spells": 7, "slots_2": 3, "feat": "general"}
 {"kind": "class_level", "class": "Cleric", "level": 5, "prepared_spells": 9, "slots_3": 2}
 {"kind": "class_level", "class": "Cleric", "level": 6, "prepared_spells": 10, "slots_3": 3}
 {"kind": "class_level", "class": "Cleric", "level": 7, "prepared_spells": 11, "slots_4": 1}
-{"kind": "class_level", "class": "Cleric", "level": 8, "prepared_spells": 12, "slots_4": 2}
+{"kind": "class_level", "class": "Cleric", "level": 8, "prepared_spells": 12, "slots_4": 2, "feat": "general"}
 {"kind": "class_level", "class": "Cleric", "level": 9, "prepared_spells": 14, "slots_4": 3, "slots_5": 1}
 {"kind": "class_level", "class": "Cleric", "level": 10, "cantrips": 5, "prepared_spells": 15, "slots_5": 2}
 {"kind": "class_level", "class": "Cleric", "level": 11, "prepared_spells": 16, "slots_6": 1}
+{"kind": "class_level", "class": "Cleric", "level": 12, "feat": "general"}
 {"kind": "class_level", "class": "Cleric", "level": 13, "prepared_spells": 17, "slots_7": 1}
 {"kind": "class_level", "class": "Cleric", "level": 15, "prepared_spells": 18, "slots_8": 1}
+{"kind": "class_level", "class": "Cleric", "level": 16, "feat": "general"}
 {"kind": "class_level", "class": "Cleric", "level": 17, "prepared_spells": 19, "slots_9": 1}
 {"kind": "class_level", "class": "Cleric", "level": 18, "prepared_spells": 20, "slots_5": 3}
 {"kind": "class_level", "class": "Cleric", "level": 19, "prepared_spells": 21, "slots_6": 2, "feat": "epic_boon"}
 {"kind": "class_level", "class": "Cleric", "level": 20, "prepared_spells": 22, "slots_7": 2}
-{"kind": "class", "name": "Druid", "hit_die": 8, "saves": ["int", "wis"], "spellcasting_ability": "wis", "caster_progression": "full", "subclass_title": "Druid Subclass", "armor_training": ["light", "shield"], "weapon_proficiencies": ["simple"], "tool_proficiencies": ["Herbalism Kit"], "skill_count": 2, "skill_options": ["arcana", "animal handling", "insight", "medicine", "nature", "perception", "religion", "survival"]}
+{"kind": "class", "name": "Druid", "hit_die": 8, "saves": ["int", "wis"], "spellcasting_ability": "wis", "caster_progression": "full", "subclass_title": "Druid Subclass", "armor_training": ["light", "shield"], "weapon_proficiencies": ["simple"], "tool_proficiencies": ["Herbalism Kit"], "skill_count": 2, "skill_options": ["arcana", "animal handling", "insight", "medicine", "nature", "perception", "religion", "survival"], "primary_abilities": ["wis"], "multiclass_armor": ["light", "shield"]}
 {"kind": "class_level", "class": "Druid", "level": 1, "cantrips": 2, "prepared_spells": 4, "slots_1": 2}
 {"kind": "class_level", "class": "Druid", "level": 2, "prepared_spells": 5, "slots_1": 3}
 {"kind": "class_level", "class": "Druid", "level": 3, "prepared_spells": 6, "slots_1": 4, "slots_2": 2}
-{"kind": "class_level", "class": "Druid", "level": 4, "cantrips": 3, "prepared_spells": 7, "slots_2": 3}
+{"kind": "class_level", "class": "Druid", "level": 4, "cantrips": 3, "prepared_spells": 7, "slots_2": 3, "feat": "general"}
 {"kind": "class_level", "class": "Druid", "level": 5, "prepared_spells": 9, "slots_3": 2}
 {"kind": "class_level", "class": "Druid", "level": 6, "prepared_spells": 10, "slots_3": 3}
 {"kind": "class_level", "class": "Druid", "level": 7, "prepared_spells": 11, "slots_4": 1}
-{"kind": "class_level", "class": "Druid", "level": 8, "prepared_spells": 12, "slots_4": 2}
+{"kind": "class_level", "class": "Druid", "level": 8, "prepared_spells": 12, "slots_4": 2, "feat": "general"}
 {"kind": "class_level", "class": "Druid", "level": 9, "prepared_spells": 14, "slots_4": 3, "slots_5": 1}
 {"kind": "class_level", "class": "Druid", "level": 10, "cantrips": 4, "prepared_spells": 15, "slots_5": 2}
 {"kind": "class_level", "class": "Druid", "level": 11, "prepared_spells": 16, "slots_6": 1}
+{"kind": "class_level", "class": "Druid", "level": 12, "feat": "general"}
 {"kind": "class_level", "class": "Druid", "level": 13, "prepared_spells": 17, "slots_7": 1}
 {"kind": "class_level", "class": "Druid", "level": 15, "prepared_spells": 18, "slots_8": 1}
+{"kind": "class_level", "class": "Druid", "level": 16, "feat": "general"}
 {"kind": "class_level", "class": "Druid", "level": 17, "prepared_spells": 19, "slots_9": 1}
 {"kind": "class_level", "class": "Druid", "level": 18, "prepared_spells": 20, "slots_5": 3}
 {"kind": "class_level", "class": "Druid", "level": 19, "prepared_spells": 21, "slots_6": 2, "feat": "epic_boon"}
 {"kind": "class_level", "class": "Druid", "level": 20, "prepared_spells": 22, "slots_7": 2}
-{"kind": "class", "name": "Fighter", "hit_die": 10, "saves": ["str", "con"], "subclass_title": "Fighter Subclass", "armor_training": ["light", "medium", "heavy", "shield"], "weapon_proficiencies": ["simple", "martial"], "skill_count": 2, "skill_options": ["acrobatics", "animal handling", "athletics", "history", "insight", "intimidation", "persuasion", "perception", "survival"]}
+{"kind": "class", "name": "Fighter", "hit_die": 10, "saves": ["str", "con"], "subclass_title": "Fighter Subclass", "armor_training": ["light", "medium", "heavy", "shield"], "weapon_proficiencies": ["simple", "martial"], "skill_count": 2, "skill_options": ["acrobatics", "animal handling", "athletics", "history", "insight", "intimidation", "persuasion", "perception", "survival"], "primary_abilities": ["str", "dex"], "primary_either": true, "multiclass_armor": ["light", "medium", "shield"], "multiclass_weapons": ["martial"]}
 {"kind": "class_level", "class": "Fighter", "level": 1, "weapon_masteries": 3, "feat": "fighting_style"}
-{"kind": "class_level", "class": "Fighter", "level": 4, "weapon_masteries": 4}
+{"kind": "class_level", "class": "Fighter", "level": 4, "weapon_masteries": 4, "feat": "general"}
+{"kind": "class_level", "class": "Fighter", "level": 6, "feat": "general"}
+{"kind": "class_level", "class": "Fighter", "level": 8, "feat": "general"}
 {"kind": "class_level", "class": "Fighter", "level": 10, "weapon_masteries": 5}
-{"kind": "class_level", "class": "Fighter", "level": 16, "weapon_masteries": 6}
+{"kind": "class_level", "class": "Fighter", "level": 12, "feat": "general"}
+{"kind": "class_level", "class": "Fighter", "level": 14, "feat": "general"}
+{"kind": "class_level", "class": "Fighter", "level": 16, "weapon_masteries": 6, "feat": "general"}
 {"kind": "class_level", "class": "Fighter", "level": 19, "feat": "epic_boon"}
-{"kind": "class", "name": "Monk", "hit_die": 8, "saves": ["str", "dex"], "subclass_title": "Monk Subclass", "weapon_proficiencies": ["simple", "Martial weapons that have the Light property"], "tool_proficiencies": ["Choose one type of Artisan's Tools or Musical Instrument"], "skill_count": 2, "skill_options": ["acrobatics", "athletics", "history", "insight", "religion", "stealth"]}
+{"kind": "class", "name": "Monk", "hit_die": 8, "saves": ["str", "dex"], "subclass_title": "Monk Subclass", "weapon_proficiencies": ["simple", "Martial weapons that have the Light property"], "tool_proficiencies": ["Choose one type of Artisan's Tools or Musical Instrument"], "skill_count": 2, "skill_options": ["acrobatics", "athletics", "history", "insight", "religion", "stealth"], "primary_abilities": ["dex", "wis"]}
 {"kind": "class_level", "class": "Monk", "level": 19, "feat": "epic_boon"}
-{"kind": "class", "name": "Paladin", "hit_die": 10, "saves": ["wis", "cha"], "spellcasting_ability": "cha", "caster_progression": "half", "subclass_title": "Paladin Subclass", "armor_training": ["light", "medium", "heavy", "shield"], "weapon_proficiencies": ["simple", "martial"], "skill_count": 2, "skill_options": ["athletics", "insight", "intimidation", "medicine", "persuasion", "religion"]}
+{"kind": "class", "name": "Paladin", "hit_die": 10, "saves": ["wis", "cha"], "spellcasting_ability": "cha", "caster_progression": "half", "subclass_title": "Paladin Subclass", "armor_training": ["light", "medium", "heavy", "shield"], "weapon_proficiencies": ["simple", "martial"], "skill_count": 2, "skill_options": ["athletics", "insight", "intimidation", "medicine", "persuasion", "religion"], "primary_abilities": ["str", "cha"], "multiclass_armor": ["light", "medium", "shield"], "multiclass_weapons": ["martial"]}
 {"kind": "class_level", "class": "Paladin", "level": 1, "prepared_spells": 2, "slots_1": 2, "weapon_masteries": 2}
 {"kind": "class_level", "class": "Paladin", "level": 2, "prepared_spells": 3, "feat": "fighting_style"}
 {"kind": "class_level", "class": "Paladin", "level": 3, "prepared_spells": 4, "slots_1": 3}
-{"kind": "class_level", "class": "Paladin", "level": 4, "prepared_spells": 5}
+{"kind": "class_level", "class": "Paladin", "level": 4, "prepared_spells": 5, "feat": "general"}
 {"kind": "class_level", "class": "Paladin", "level": 5, "prepared_spells": 6, "slots_1": 4, "slots_2": 2}
 {"kind": "class_level", "class": "Paladin", "level": 7, "prepared_spells": 7, "slots_2": 3}
+{"kind": "class_level", "class": "Paladin", "level": 8, "feat": "general"}
 {"kind": "class_level", "class": "Paladin", "level": 9, "prepared_spells": 9, "slots_3": 2}
 {"kind": "class_level", "class": "Paladin", "level": 11, "prepared_spells": 10, "slots_3": 3}
+{"kind": "class_level", "class": "Paladin", "level": 12, "feat": "general"}
 {"kind": "class_level", "class": "Paladin", "level": 13, "prepared_spells": 11, "slots_4": 1}
 {"kind": "class_level", "class": "Paladin", "level": 15, "prepared_spells": 12, "slots_4": 2}
+{"kind": "class_level", "class": "Paladin", "level": 16, "feat": "general"}
 {"kind": "class_level", "class": "Paladin", "level": 17, "prepared_spells": 14, "slots_4": 3, "slots_5": 1}
 {"kind": "class_level", "class": "Paladin", "level": 19, "prepared_spells": 15, "slots_5": 2, "feat": "epic_boon"}
-{"kind": "class", "name": "Ranger", "hit_die": 10, "saves": ["str", "dex"], "spellcasting_ability": "wis", "caster_progression": "half", "subclass_title": "Ranger Subclass", "armor_training": ["light", "medium", "shield"], "weapon_proficiencies": ["simple", "martial"], "skill_count": 3, "skill_options": ["animal handling", "athletics", "insight", "investigation", "nature", "perception", "stealth", "survival"]}
+{"kind": "class", "name": "Ranger", "hit_die": 10, "saves": ["str", "dex"], "spellcasting_ability": "wis", "caster_progression": "half", "subclass_title": "Ranger Subclass", "armor_training": ["light", "medium", "shield"], "weapon_proficiencies": ["simple", "martial"], "skill_count": 3, "skill_options": ["animal handling", "athletics", "insight", "investigation", "nature", "perception", "stealth", "survival"], "primary_abilities": ["dex", "wis"], "multiclass_armor": ["light", "medium", "shield"], "multiclass_weapons": ["martial"], "multiclass_skill_count": 1}
 {"kind": "class_level", "class": "Ranger", "level": 1, "prepared_spells": 2, "slots_1": 2, "weapon_masteries": 2}
 {"kind": "class_level", "class": "Ranger", "level": 2, "prepared_spells": 3, "feat": "fighting_style"}
 {"kind": "class_level", "class": "Ranger", "level": 3, "prepared_spells": 4, "slots_1": 3}
-{"kind": "class_level", "class": "Ranger", "level": 4, "prepared_spells": 5}
+{"kind": "class_level", "class": "Ranger", "level": 4, "prepared_spells": 5, "feat": "general"}
 {"kind": "class_level", "class": "Ranger", "level": 5, "prepared_spells": 6, "slots_1": 4, "slots_2": 2}
 {"kind": "class_level", "class": "Ranger", "level": 7, "prepared_spells": 7, "slots_2": 3}
+{"kind": "class_level", "class": "Ranger", "level": 8, "feat": "general"}
 {"kind": "class_level", "class": "Ranger", "level": 9, "prepared_spells": 9, "slots_3": 2}
 {"kind": "class_level", "class": "Ranger", "level": 11, "prepared_spells": 10, "slots_3": 3}
+{"kind": "class_level", "class": "Ranger", "level": 12, "feat": "general"}
 {"kind": "class_level", "class": "Ranger", "level": 13, "prepared_spells": 11, "slots_4": 1}
 {"kind": "class_level", "class": "Ranger", "level": 15, "prepared_spells": 12, "slots_4": 2}
+{"kind": "class_level", "class": "Ranger", "level": 16, "feat": "general"}
 {"kind": "class_level", "class": "Ranger", "level": 17, "prepared_spells": 14, "slots_4": 3, "slots_5": 1}
 {"kind": "class_level", "class": "Ranger", "level": 19, "prepared_spells": 15, "slots_5": 2, "feat": "epic_boon"}
-{"kind": "class", "name": "Rogue", "hit_die": 8, "saves": ["dex", "int"], "subclass_title": "Rogue Subclass", "armor_training": ["light"], "weapon_proficiencies": ["simple", "Martial weapons that have the Finesse or Light property"], "tool_proficiencies": ["Thieves' Tools"], "skill_count": 4, "skill_options": ["acrobatics", "athletics", "deception", "insight", "intimidation", "investigation", "perception", "persuasion", "sleight of hand", "stealth"]}
+{"kind": "class", "name": "Rogue", "hit_die": 8, "saves": ["dex", "int"], "subclass_title": "Rogue Subclass", "armor_training": ["light"], "weapon_proficiencies": ["simple", "Martial weapons that have the Finesse or Light property"], "tool_proficiencies": ["Thieves' Tools"], "skill_count": 4, "skill_options": ["acrobatics", "athletics", "deception", "insight", "intimidation", "investigation", "perception", "persuasion", "sleight of hand", "stealth"], "primary_abilities": ["dex"], "multiclass_armor": ["light"], "multiclass_tools": ["Thieves' Tools"], "multiclass_skill_count": 1}
 {"kind": "class_level", "class": "Rogue", "level": 1, "weapon_masteries": 2}
+{"kind": "class_level", "class": "Rogue", "level": 4, "feat": "general"}
+{"kind": "class_level", "class": "Rogue", "level": 8, "feat": "general"}
+{"kind": "class_level", "class": "Rogue", "level": 10, "feat": "general"}
+{"kind": "class_level", "class": "Rogue", "level": 12, "feat": "general"}
+{"kind": "class_level", "class": "Rogue", "level": 16, "feat": "general"}
 {"kind": "class_level", "class": "Rogue", "level": 19, "feat": "epic_boon"}
-{"kind": "class", "name": "Sorcerer", "hit_die": 6, "saves": ["con", "cha"], "spellcasting_ability": "cha", "caster_progression": "full", "subclass_title": "Sorcerer Subclass", "weapon_proficiencies": ["simple"], "skill_count": 2, "skill_options": ["arcana", "deception", "insight", "intimidation", "persuasion", "religion"]}
+{"kind": "class", "name": "Sorcerer", "hit_die": 6, "saves": ["con", "cha"], "spellcasting_ability": "cha", "caster_progression": "full", "subclass_title": "Sorcerer Subclass", "weapon_proficiencies": ["simple"], "skill_count": 2, "skill_options": ["arcana", "deception", "insight", "intimidation", "persuasion", "religion"], "primary_abilities": ["cha"]}
 {"kind": "class_level", "class": "Sorcerer", "level": 1, "cantrips": 4, "prepared_spells": 2, "slots_1": 2}
 {"kind": "class_level", "class": "Sorcerer", "level": 2, "prepared_spells": 4, "slots_1": 3}
 {"kind": "class_level", "class": "Sorcerer", "level": 3, "prepared_spells": 6, "slots_1": 4, "slots_2": 2}
-{"kind": "class_level", "class": "Sorcerer", "level": 4, "cantrips": 5, "prepared_spells": 7, "slots_2": 3}
+{"kind": "class_level", "class": "Sorcerer", "level": 4, "cantrips": 5, "prepared_spells": 7, "slots_2": 3, "feat": "general"}
 {"kind": "class_level", "class": "Sorcerer", "level": 5, "prepared_spells": 9, "slots_3": 2}
 {"kind": "class_level", "class": "Sorcerer", "level": 6, "prepared_spells": 10, "slots_3": 3}
 {"kind": "class_level", "class": "Sorcerer", "level": 7, "prepared_spells": 11, "slots_4": 1}
-{"kind": "class_level", "class": "Sorcerer", "level": 8, "prepared_spells": 12, "slots_4": 2}
+{"kind": "class_level", "class": "Sorcerer", "level": 8, "prepared_spells": 12, "slots_4": 2, "feat": "general"}
 {"kind": "class_level", "class": "Sorcerer", "level": 9, "prepared_spells": 14, "slots_4": 3, "slots_5": 1}
 {"kind": "class_level", "class": "Sorcerer", "level": 10, "cantrips": 6, "prepared_spells": 15, "slots_5": 2}
 {"kind": "class_level", "class": "Sorcerer", "level": 11, "prepared_spells": 16, "slots_6": 1}
+{"kind": "class_level", "class": "Sorcerer", "level": 12, "feat": "general"}
 {"kind": "class_level", "class": "Sorcerer", "level": 13, "prepared_spells": 17, "slots_7": 1}
 {"kind": "class_level", "class": "Sorcerer", "level": 15, "prepared_spells": 18, "slots_8": 1}
+{"kind": "class_level", "class": "Sorcerer", "level": 16, "feat": "general"}
 {"kind": "class_level", "class": "Sorcerer", "level": 17, "prepared_spells": 19, "slots_9": 1}
 {"kind": "class_level", "class": "Sorcerer", "level": 18, "prepared_spells": 20, "slots_5": 3}
 {"kind": "class_level", "class": "Sorcerer", "level": 19, "prepared_spells": 21, "slots_6": 2, "feat": "epic_boon"}
 {"kind": "class_level", "class": "Sorcerer", "level": 20, "prepared_spells": 22, "slots_7": 2}
-{"kind": "class", "name": "Warlock", "hit_die": 8, "saves": ["wis", "cha"], "spellcasting_ability": "cha", "caster_progression": "pact", "subclass_title": "Warlock Subclass", "armor_training": ["light"], "weapon_proficiencies": ["simple"], "skill_count": 2, "skill_options": ["arcana", "deception", "history", "intimidation", "investigation", "nature", "religion"]}
+{"kind": "class", "name": "Warlock", "hit_die": 8, "saves": ["wis", "cha"], "spellcasting_ability": "cha", "caster_progression": "pact", "subclass_title": "Warlock Subclass", "armor_training": ["light"], "weapon_proficiencies": ["simple"], "skill_count": 2, "skill_options": ["arcana", "deception", "history", "intimidation", "investigation", "nature", "religion"], "primary_abilities": ["cha"], "multiclass_armor": ["light"]}
 {"kind": "class_level", "class": "Warlock", "level": 1, "cantrips": 2, "prepared_spells": 2}
 {"kind": "class_level", "class": "Warlock", "level": 2, "prepared_spells": 3}
 {"kind": "class_level", "class": "Warlock", "level": 3, "prepared_spells": 4}
-{"kind": "class_level", "class": "Warlock", "level": 4, "cantrips": 3, "prepared_spells": 5}
+{"kind": "class_level", "class": "Warlock", "level": 4, "cantrips": 3, "prepared_spells": 5, "feat": "general"}
 {"kind": "class_level", "class": "Warlock", "level": 5, "prepared_spells": 6}
 {"kind": "class_level", "class": "Warlock", "level": 6, "prepared_spells": 7}
 {"kind": "class_level", "class": "Warlock", "level": 7, "prepared_spells": 8}
-{"kind": "class_level", "class": "Warlock", "level": 8, "prepared_spells": 9}
+{"kind": "class_level", "class": "Warlock", "level": 8, "prepared_spells": 9, "feat": "general"}
 {"kind": "class_level", "class": "Warlock", "level": 9, "prepared_spells": 10}
 {"kind": "class_level", "class": "Warlock", "level": 10, "cantrips": 4}
 {"kind": "class_level", "class": "Warlock", "level": 11, "prepared_spells": 11}
+{"kind": "class_level", "class": "Warlock", "level": 12, "feat": "general"}
 {"kind": "class_level", "class": "Warlock", "level": 13, "prepared_spells": 12}
 {"kind": "class_level", "class": "Warlock", "level": 15, "prepared_spells": 13}
+{"kind": "class_level", "class": "Warlock", "level": 16, "feat": "general"}
 {"kind": "class_level", "class": "Warlock", "level": 17, "prepared_spells": 14}
 {"kind": "class_level", "class": "Warlock", "level": 19, "prepared_spells": 15, "feat": "epic_boon"}
-{"kind": "class", "name": "Wizard", "hit_die": 6, "saves": ["int", "wis"], "spellcasting_ability": "int", "caster_progression": "full", "subclass_title": "Wizard Subclass", "weapon_proficiencies": ["simple"], "skill_count": 2, "skill_options": ["arcana", "history", "insight", "investigation", "medicine", "nature", "religion"]}
+{"kind": "class", "name": "Wizard", "hit_die": 6, "saves": ["int", "wis"], "spellcasting_ability": "int", "caster_progression": "full", "subclass_title": "Wizard Subclass", "weapon_proficiencies": ["simple"], "skill_count": 2, "skill_options": ["arcana", "history", "insight", "investigation", "medicine", "nature", "religion"], "primary_abilities": ["int"]}
 {"kind": "class_level", "class": "Wizard", "level": 1, "cantrips": 3, "prepared_spells": 4, "slots_1": 2}
 {"kind": "class_level", "class": "Wizard", "level": 2, "prepared_spells": 5, "slots_1": 3}
 {"kind": "class_level", "class": "Wizard", "level": 3, "prepared_spells": 6, "slots_1": 4, "slots_2": 2}
-{"kind": "class_level", "class": "Wizard", "level": 4, "cantrips": 4, "prepared_spells": 7, "slots_2": 3}
+{"kind": "class_level", "class": "Wizard", "level": 4, "cantrips": 4, "prepared_spells": 7, "slots_2": 3, "feat": "general"}
 {"kind": "class_level", "class": "Wizard", "level": 5, "prepared_spells": 9, "slots_3": 2}
 {"kind": "class_level", "class": "Wizard", "level": 6, "prepared_spells": 10, "slots_3": 3}
 {"kind": "class_level", "class": "Wizard", "level": 7, "prepared_spells": 11, "slots_4": 1}
-{"kind": "class_level", "class": "Wizard", "level": 8, "prepared_spells": 12, "slots_4": 2}
+{"kind": "class_level", "class": "Wizard", "level": 8, "prepared_spells": 12, "slots_4": 2, "feat": "general"}
 {"kind": "class_level", "class": "Wizard", "level": 9, "prepared_spells": 14, "slots_4": 3, "slots_5": 1}
 {"kind": "class_level", "class": "Wizard", "level": 10, "cantrips": 5, "prepared_spells": 15, "slots_5": 2}
 {"kind": "class_level", "class": "Wizard", "level": 11, "prepared_spells": 16, "slots_6": 1}
+{"kind": "class_level", "class": "Wizard", "level": 12, "feat": "general"}
 {"kind": "class_level", "class": "Wizard", "level": 13, "prepared_spells": 17, "slots_7": 1}
 {"kind": "class_level", "class": "Wizard", "level": 14, "prepared_spells": 18}
 {"kind": "class_level", "class": "Wizard", "level": 15, "prepared_spells": 19, "slots_8": 1}
-{"kind": "class_level", "class": "Wizard", "level": 16, "prepared_spells": 21}
+{"kind": "class_level", "class": "Wizard", "level": 16, "prepared_spells": 21, "feat": "general"}
 {"kind": "class_level", "class": "Wizard", "level": 17, "prepared_spells": 22, "slots_9": 1}
 {"kind": "class_level", "class": "Wizard", "level": 18, "prepared_spells": 23, "slots_5": 3}
 {"kind": "class_level", "class": "Wizard", "level": 19, "prepared_spells": 24, "slots_6": 2, "feat": "epic_boon"}

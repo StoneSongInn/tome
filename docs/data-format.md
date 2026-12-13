@@ -74,6 +74,12 @@ Says where a file's records come from and under what terms. Tome shows `attribut
 | `tool_proficiencies` | string[] | |
 | `skill_count` | integer, optional | How many skills a character picks, 1 to 18. |
 | `skill_options` | string[], optional | The skills to pick from. Leave it out for a choice of any skill. |
+| `primary_abilities` | ability[], optional | Multiclassing into or out of the class needs 13 or more in each of these. |
+| `primary_either` | boolean, optional | `true` when one of `primary_abilities` is enough (Fighter: Strength or Dexterity). |
+| `multiclass_armor` | string[], optional | The armor training a character gets when this is a later class: `light`, `medium`, `heavy`, `shield`. |
+| `multiclass_weapons` | string[], optional | Its weapon proficiencies: `simple`, `martial`, or weapon names. |
+| `multiclass_tools` | string[], optional | Its tool proficiencies. |
+| `multiclass_skill_count` | integer, optional | How many of `skill_options` it gives, 1 to 18. |
 | `text` | string, optional | |
 
 The class's table (slots, cantrips, prepared spells, masteries and feats by level) is written as `class_level` records.

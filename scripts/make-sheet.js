@@ -4,7 +4,7 @@
 // and rules data files: one character, or a whole party. No dependencies.
 //
 //   node scripts/make-sheet.js CHOICES... --rules FILE [--rules FILE] [-o DIR] [--force]
-//   node scripts/make-sheet.js --example CLASS --rules FILE     print choices to start from
+//   node scripts/make-sheet.js --example CLASS [--level N] --rules FILE     print choices to start from
 //
 // A choices file is one character (.json) or one per line (.jsonl). Each
 // sheet is named as Save names it ("warden-of-the-road.html") and goes in DIR
@@ -22,7 +22,7 @@ const History = require("../web/static/history.js");
 
 const root = path.join(__dirname, "..");
 const USAGE = `usage: node scripts/make-sheet.js CHOICES... --rules FILE [--rules FILE] [-o DIR] [--force] [--template FILE]
-       node scripts/make-sheet.js --example CLASS --rules FILE`;
+       node scripts/make-sheet.js --example CLASS [--level N] --rules FILE`;
 
 // A sheet's file name, as Save names it: "mira-thornfield.html".
 const sheetFilename = (name) => `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "character"}.html`;
@@ -70,7 +70,7 @@ function template(file) {
 
 function main(argv, { now = new Date(), log = console.log, error = console.error } = {}) {
   const inputs = [], rules = [];
-  let outDir = ".", force = false, example = null, tpl = null;
+  let outDir = ".", force = false, example = null, tpl = null, level = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -82,20 +82,24 @@ function main(argv, { now = new Date(), log = console.log, error = console.error
       else if (a === "-o" || a === "--out") outDir = value();
       else if (a === "--example") example = value();
       else if (a === "--template") tpl = value();
+      else if (a === "--level") {
+        level = Number(value());
+        if (!Number.isInteger(level) || level < 1 || level > 20) throw new Error("--level is 1 to 20");
+      }
       else if (a === "--force") force = true;
       else if (a === "-h" || a === "--help") { log(USAGE); return 0; }
       else if (a.startsWith("-")) throw new Error(`unknown option ${a}`);
       else inputs.push(a);
     } catch (err) { error(`${err.message}\n${USAGE}`); return 2; }
   }
-  if (!rules.length || (!inputs.length && !example) || (inputs.length && example)) { error(USAGE); return 2; }
+  if (!rules.length || (!inputs.length && !example) || (inputs.length && example) || (level !== null && !example)) { error(USAGE); return 2; }
 
   const loaded = loadRules(rules);
   if (loaded.problems) { for (const p of loaded.problems) log(p); log("The rules data has problems: fix them first (node scripts/lint-data.js helps)."); return 1; }
   const built = Rules.build(loaded.data);
 
   if (example) {
-    try { process.stdout.write(pretty(Create.example(example, built))); return 0; } catch (err) {
+    try { process.stdout.write(pretty(Create.example(example, built, level ?? 1))); return 0; } catch (err) {
       if (!(err instanceof Create.ChoiceError)) throw err;
       for (const p of err.problems) log(p);
       return 1;
