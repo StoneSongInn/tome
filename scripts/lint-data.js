@@ -223,7 +223,7 @@ function schema() {
         { oneOf: Rules.spec.EQUIPMENT_THING.map((k) => ({ required: [k] })) }];
     }
     if (kind === "class_feature") {
-      $defs[kind].dependentRequired = { raises: ["raise_by", "raise_max"], raise_by: ["raises", "raise_max"], raise_max: ["raises", "raise_by"], speed_unless: ["speed_bonus"] };
+      $defs[kind].dependentRequired = { raises: ["raise_by", "raise_max"], raise_by: ["raises", "raise_max"], raise_max: ["raises", "raise_by"], speed_unless: ["speed_bonus"], unarmored_no_shield: ["unarmored_ac"] };
     }
     if (kind === "feat") { // a feat that grants spells says from which lists, with which abilities
       $defs[kind].dependentRequired = Object.fromEntries(Rules.spec.FEAT_SPELLS.filter((k) => k !== "spell_lists" && k !== "spell_abilities")
