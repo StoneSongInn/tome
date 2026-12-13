@@ -221,6 +221,10 @@ function schema() {
       $defs[kind].allOf = [{ oneOf: [{ required: ["class"] }, { required: ["background"] }] },
         { oneOf: Rules.spec.EQUIPMENT_THING.map((k) => ({ required: [k] })) }];
     }
+    if (kind === "feat") { // a feat that grants spells says from which lists, with which abilities
+      $defs[kind].dependentRequired = Object.fromEntries(Rules.spec.FEAT_SPELLS.filter((k) => k !== "spell_lists" && k !== "spell_abilities")
+        .map((k) => [k, ["spell_lists", "spell_abilities", ...(k === "spell_count" ? ["spell_level"] : [])]]));
+    }
   }
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",

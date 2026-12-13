@@ -72,3 +72,10 @@ test("--fix canonicalises a starting equipment option", () => {
   const r = Lint.fixFile("e.jsonl", bytes('{"kind":"starting_equipment","gp":"5","option":"a","class":"Mage"}\n'));
   assert.equal(r.text, '{"kind": "starting_equipment", "class": "Mage", "option": "A", "gp": 5}\n');
 });
+
+test("the schema makes a feat's spell fields go together", () => {
+  const feat = Lint.schema().$defs.feat;
+  assert.deepEqual(feat.dependentRequired.spell_count, ["spell_lists", "spell_abilities", "spell_level"]);
+  assert.deepEqual(feat.dependentRequired.spell_cantrips, ["spell_lists", "spell_abilities"]);
+  assert.deepEqual(feat.properties.spell_free_cast.anyOf[0].enum, ["long", "short"]);
+});
