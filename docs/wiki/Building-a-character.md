@@ -1,6 +1,6 @@
 # Building a character
 
-[Character creation](Character-creation.md) makes a level 1 character step by step. This page is about what the sheet does with the choices, whichever way they were made.
+[Character creation](Character-creation.md) makes a character step by step, and [Levelling up](Levelling-up.md) takes it a level higher. This page is about what the sheet does with the choices, whichever way they were made.
 
 - **Species** sets speed, size and Common. **Background** adds its skills, tool and origin feat, and says which abilities to raise. The **first class** sets saving throws, armor training, weapon and tool proficiencies, and how many weapons you can master.
 - **Features:** class, subclass, species, lineage and background features are listed automatically up to your level.

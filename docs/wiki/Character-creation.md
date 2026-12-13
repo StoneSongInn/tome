@@ -6,6 +6,8 @@ Tome makes a character of level 1 to 20 from a handful of choices: class and lev
 
 On the start screen, choose rules data, type a name and press **Make a character…** (or Enter).
 
+![The class step: a level 5 Cleric with its subclass, and multiclassing to add another class](images/wizard-class.png)
+
 ![The ability scores step: standard array, with the background's +2 and +1](images/wizard.png)
 
 1. **Class:** hit die, saving throws, armor and spellcasting at a glance, with the class's rules text on demand. Then the level, the subclass once the level reaches it (level 3 in the SRD), and optionally a second and third class with their levels.
@@ -92,5 +94,7 @@ The same Fighter at level 5, with two levels of Rogue (character level 7):
 - **Species:** size and speed. Darkvision and traits come from the rules data on the sheet.
 - **Equipment:** the items and gold of the options chosen. Armor and a shield the class is trained in are worn (one suit of armor), and weapons are equipped, ready on the Combat page.
 - **Spells:** cantrips, and the level 1 spells, prepared.
+
+To take the character higher later, use **Level up…** on the sheet: see [Levelling up](Levelling-up.md).
 
 Everything stays editable on the sheet afterwards. Class features come from the rules data on the sheet. Spell slots, including a multiclass spellcaster's, are worked out by the sheet. Spells from feats (Magic Initiate's, for instance) aren't chosen here: add them on the Spells page.
