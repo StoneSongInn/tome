@@ -12,6 +12,8 @@ Only material from the System Reference Document 5.2.1:
 
 - **Starting equipment** (`starting_equipment` records) was added on 2026-12-12, transcribed from the "Starting Equipment" of each class and the "Equipment" of each background in the same PDF. A "Holy Symbol" is a choice of its SRD forms (Amulet, Emblem, Reliquary), and a focus written as "Arcane Focus (crystal)" is that item with the focus as its note.
 - **Multiclassing and Ability Score Improvements** were added on 2026-12-12 from the same PDF: each class's Primary Ability (`primary_abilities`), the proficiencies of its "As a Multiclass Character" list (`multiclass_*`), and a General feat (`"feat": "general"`) at each level of its features table with "Ability Score Improvement".
+- **Spells from feats** were added on 2026-12-13 from Magic Initiate's text in the same PDF: two cantrips and one level 1 spell, always prepared and cast once a long rest without a slot, from the Cleric, Druid or Wizard list, with Intelligence, Wisdom or Charisma (`spell_*` fields).
+- **The Human's Skillful and Versatile** were added on 2026-12-13 from the same PDF: one skill of the player's choice (`skill_count`) and an Origin feat (`feat_category`).
 
 It was generated once, on 2026-12-08, by a script that isn't kept: the data's source is the SRD, and a separate project is where SRD data will be built properly. Any replacement must likewise contain only SRD 5.2.1 material.
 

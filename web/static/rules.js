@@ -29,6 +29,8 @@ const Rules = (() => {
   const opt = (name, type) => ({ name, type, required: false });
   const oneOf = (f, ...values) => ({ ...f, enum: values });
   const between = (f, min, max) => ({ ...f, min, max });
+  const FREE_CAST = ["long", "short"]; // a feat's spell cast once without a slot, regained on this rest
+  const FEAT_SPELLS = ["spell_cantrips", "spell_count", "spell_level", "spell_lists", "spell_abilities", "spells_always_prepared", "spell_free_cast"];
 
   // The codes the sheet uses, by the format's values.
   const ITEM_CATEGORIES = {
@@ -80,13 +82,19 @@ const Rules = (() => {
       opt("spellcasting_ability", T.ability), opt("text", T.string)],
     class_feature: [req("class", T.string), opt("subclass", T.string), between(req("level", T.int), 1, 20), opt("text", T.string)],
     species: [oneOf(opt("size", T.string), ...sortedKeys(SIZES)), opt("speed", T.int), opt("darkvision", T.int),
-      opt("creature_type", T.string), opt("languages", T.strings), opt("text", T.string)],
+      opt("creature_type", T.string), opt("languages", T.strings),
+      // Skills of the player's choice, and a feat of a category (the Human's Skillful and Versatile).
+      between(opt("skill_count", T.int), 1, 18), oneOf(opt("feat_category", T.string), ...FEAT_CATEGORY), opt("text", T.string)],
     species_variant: [req("species", T.string), opt("text", T.string)],
     background: [opt("ability_scores", T.abilities), opt("feat", T.string), opt("skills", T.strings), opt("tools", T.strings),
       opt("languages", T.strings),
       opt("text", T.string)],
     feat: [oneOf(opt("category", T.string), ...FEAT_CATEGORY), opt("repeatable", T.bool), opt("prerequisite", T.string),
-      opt("ability_increase", T.string), opt("text", T.string)],
+      opt("ability_increase", T.string),
+      // Spells the feat grants: how many, from which class lists, cast with which ability.
+      between(opt("spell_cantrips", T.int), 1, 10), between(opt("spell_count", T.int), 1, 10), between(opt("spell_level", T.int), 1, 9),
+      opt("spell_lists", T.strings), opt("spell_abilities", T.abilities), opt("spells_always_prepared", T.bool),
+      oneOf(opt("spell_free_cast", T.string), ...FREE_CAST), opt("text", T.string)],
     optional_feature: [req("feature_type", T.string), opt("prerequisite", T.string), opt("text", T.string)],
     spell: [between(req("level", T.int), 0, 9), opt("school", T.string), opt("casting_time", T.string), opt("range", T.string),
       opt("components", T.string), opt("duration", T.string), opt("concentration", T.bool), opt("ritual", T.bool),
@@ -427,6 +435,7 @@ const Rules = (() => {
       r.fields[f.name] = v;
     }
     if (kind === "starting_equipment") checkEquipment(r);
+    if (kind === "feat") checkFeatSpells(r);
     return r;
   }
 
@@ -439,6 +448,19 @@ const Rules = (() => {
     if (things.length !== 1) fail(`${label}: give one of ${EQUIPMENT_THING.join(", ")}${things.length ? ` (not ${things.join(" and ")})` : ""}`);
     if ("quantity" in f && "gp" in f) fail(`${label}: gold has no quantity; give the amount as "gp"`);
     if (f.choose && f.choose.length < 2) fail(`${label}: choose: give two or more items to choose from (one item is "item")`);
+  }
+
+  // A feat's spell fields go together: lists and abilities, and something to choose.
+  function checkFeatSpells(r) {
+    const f = r.fields, label = `feat ${quote(r.name)}`;
+    if (!FEAT_SPELLS.some((k) => k in f)) return;
+    if (!f.spell_cantrips && !f.spell_count) fail(`${label}: a feat that grants spells needs spell_cantrips or spell_count`);
+    if (!f.spell_lists?.length) fail(`${label}: spell_lists: give the class spell lists its spells come from`);
+    if (!f.spell_abilities?.length) fail(`${label}: spell_abilities: give the abilities its spells can be cast with`);
+    if (f.spell_count && !f.spell_level) fail(`${label}: spell_count needs spell_level, the level of those spells`);
+    if (!f.spell_count && (f.spell_level || f.spell_free_cast || f.spells_always_prepared)) {
+      fail(`${label}: spell_level, spell_free_cast and spells_always_prepared are about its spells: give spell_count too`);
+    }
   }
 
   // decode turns a file's bytes (or text) into text: UTF-8, no byte-order mark.
@@ -561,6 +583,7 @@ const Rules = (() => {
           for (const l of f.languages || []) if (!has("language", l)) missing(r, "language", l);
           break;
         case "class": for (const s of f.skill_options || []) if (!has("skill", s)) missing(r, "skill", s); break;
+        case "feat": for (const c of f.spell_lists || []) if (!has("class", c)) missing(r, "class", c); break;
         case "class_level": if (!has("class", f.class)) missing(r, "class", f.class); break;
         case "species": for (const l of f.languages || []) if (!has("language", l)) missing(r, "language", l); break;
         case "starting_equipment":
@@ -647,10 +670,11 @@ const Rules = (() => {
     skills: ["name", "ability", "text", "source"],
     conditions: ["name", "text", "source"],
     languages: ["name", "type", "typical_speakers", "script", "source"],
-    species: ["name", "size", "speed", "darkvision", "creature_type", "languages", "text", "source"],
+    species: ["name", "size", "speed", "darkvision", "creature_type", "languages", "skill_count", "feat_category", "text", "source"],
     species_variants: ["species", "name", "text", "source"],
     backgrounds: ["name", "abilities", "feat", "feat_ref", "skills", "tools", "languages", "text", "source"],
-    feats: ["name", "category", "repeatable", "prerequisite", "ability_text", "text", "source"],
+    feats: ["name", "category", "repeatable", "prerequisite", "ability_text", "spell_cantrips", "spell_count", "spell_level", "spell_lists",
+      "spell_abilities", "spells_always_prepared", "spell_free_cast", "text", "source"],
     optional_features: ["name", "kind", "prerequisite", "text", "source"],
     classes: ["name", "hit_die", "saves", "spellcasting_ability", "caster_progression", "subclass_title", "armor", "weapons",
       "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants", "primary_abilities",
@@ -693,7 +717,7 @@ const Rules = (() => {
       case "language": Object.assign(out, { type: s("type"), typical_speakers: s("typical_speakers"), script: s("script") }); break;
       case "species":
         Object.assign(out, { size: code(SIZES, "size"), speed: s("speed"), darkvision: s("darkvision"), creature_type: s("creature_type"),
-          languages: list("languages") });
+          languages: list("languages"), skill_count: f.skill_count ?? 0, feat_category: s("feat_category") });
         break;
       case "species_variant": out.species = f.species; break;
       case "background":
@@ -702,7 +726,10 @@ const Rules = (() => {
         break;
       case "feat":
         Object.assign(out, { category: code(FEAT_CATEGORIES, "category"), repeatable: f.repeatable === true,
-          prerequisite: s("prerequisite"), ability_text: s("ability_increase") });
+          prerequisite: s("prerequisite"), ability_text: s("ability_increase"),
+          spell_cantrips: f.spell_cantrips ?? 0, spell_count: f.spell_count ?? 0, spell_level: f.spell_level ?? 0,
+          spell_lists: list("spell_lists"), spell_abilities: list("spell_abilities"), spells_always_prepared: f.spells_always_prepared === true,
+          spell_free_cast: s("spell_free_cast") });
         break;
       case "optional_feature": Object.assign(out, { kind: f.feature_type, prerequisite: s("prerequisite") }); break;
       case "class":
@@ -852,7 +879,7 @@ const Rules = (() => {
     const ref = !records.length ? { empty: true } : {
       skills: sorted("skills", "name").map((r) => pick(r, "name", "ability")),
       species: sorted("species", "name").map((s) => ({
-        ...pick(s, "name", "size", "speed", "darkvision", "languages"),
+        ...pick(s, "name", "size", "speed", "darkvision", "languages", "skill_count", "feat_category"),
         variants: sorted("species_variants", "name").filter((v) => v.species === s.name).map((v) => v.name),
       })),
       classes: sorted("classes", "name").map((c) => ({
@@ -863,7 +890,8 @@ const Rules = (() => {
           .map((s) => pick(s, "name", "short_name", "caster_progression", "spellcasting_ability")),
       })),
       backgrounds: sorted("backgrounds", "name").map((r) => pick(r, "name", "abilities", "feat", "feat_ref", "skills", "tools", "languages")),
-      feats: sorted("feats", "category", "name").map((r) => pick(r, "name", "category", "repeatable", "prerequisite", "ability_text")),
+      feats: sorted("feats", "category", "name").map((r) => pick(r, "name", "category", "repeatable", "prerequisite", "ability_text",
+        "spell_cantrips", "spell_count", "spell_level", "spell_lists", "spell_abilities", "spells_always_prepared", "spell_free_cast")),
       optional_features: sorted("optional_features", "kind", "name").map((r) => pick(r, "name", "kind", "prerequisite")),
       // Roll metadata for the Combat page's actions; the dice are the first "NdM" in the text.
       spells: sorted("spells", "level", "name").map((r) => ({
@@ -921,7 +949,7 @@ const Rules = (() => {
   // the same definitions the checks use.
   const spec = Object.freeze({
     KINDS, T, ABILITIES, FEAT_CATEGORY, DICE, DAMAGE, INVISIBLE, MAX_STRING_BYTES, MAX_DEPTH: 8,
-    abilityFor, suggest, NAMELESS, squash, EQUIPMENT_THING, ITEM_CATEGORIES, SIZES, FEAT_CATEGORIES,
+    abilityFor, suggest, NAMELESS, squash, EQUIPMENT_THING, ITEM_CATEGORIES, SIZES, FEAT_CATEGORIES, FEAT_SPELLS, FREE_CAST,
     // Format-1 record -> format-2 records; null if its old values are wrong.
     upgrade(obj) {
       try { return isV1(obj) ? upgrade(obj) : null; } catch (err) { if (err instanceof Problem) return null; throw err; }
@@ -932,7 +960,19 @@ const Rules = (() => {
     },
   });
 
-  return { FORMAT_VERSION, MAX_FILE_BYTES, parse, load, check, build, missing, norm, LoadError, spec };
+  // A feat as a background or sheet names it: "Magic Initiate (Cleric)" is
+  // the feat Magic Initiate with the Cleric list chosen. feats is the rules
+  // data's feat names; returns {feat, choice} (choice "" when there's none),
+  // or null if no feat matches.
+  function featChoice(printed, feats) {
+    const feat = featRef(printed, feats);
+    if (!feat) return null;
+    const rest = String(printed).trim().slice(feat.length).trim();
+    const m = /^\((.*)\)$/.exec(rest);
+    return { feat, choice: m ? m[1].trim() : "" };
+  }
+
+  return { FORMAT_VERSION, MAX_FILE_BYTES, parse, load, check, build, missing, norm, featChoice, LoadError, spec };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Rules;

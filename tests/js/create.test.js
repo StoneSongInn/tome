@@ -16,6 +16,7 @@ const FIGHTER = {
   abilities: "standard_array", str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10, plus_2: "str", plus_1: ["con"],
   skills: ["Perception", "Survival"], masteries: ["Greatsword", "Longbow", "Flail"], languages: ["Dwarvish", "Giant"],
   class_equipment: "A", background_equipment: "A", equipment_picks: ["Playing Cards"], feats: ["Defense"],
+  species_skills: ["History"], species_feat: "Skilled", // the Human's Skillful and Versatile
 };
 const problems = (changes) => Create.problems({ ...FIGHTER, ...changes }, srd).join("\n");
 
@@ -28,7 +29,7 @@ test("a level 1 fighter, as the SRD makes one", () => {
   assert.equal(c.current_hp, 12);
   assert.deepEqual(c.classes, [{ class: "Fighter", subclass: "", level: 1 }]);
   assert.deepEqual(c.saves, ["str", "con"]);
-  assert.deepEqual(c.skills.map((s) => s.skill), ["Athletics", "Intimidation", "Perception", "Survival"]);
+  assert.deepEqual(c.skills.map((s) => s.skill), ["Athletics", "Intimidation", "Perception", "Survival", "History"]);
   const prof = (kind) => c.proficiencies.filter((p) => p.kind === kind).map((p) => p.name);
   assert.deepEqual(prof("armor"), ["Light", "Medium", "Heavy", "Shield"]);
   assert.deepEqual(prof("language"), ["Common", "Dwarvish", "Giant"]);
@@ -42,7 +43,7 @@ test("a level 1 fighter, as the SRD makes one", () => {
   assert.equal(c.gp, 4 + 14);
   assert.equal(c.features[0].name, "Savage Attacker");
   assert.ok(c.features[0].text.length > 20);
-  assert.deepEqual(c.features.slice(1).map((f) => [f.name, f.source]), [["Defense", "feat"]]); // the level 1 Fighting Style
+  assert.deepEqual(c.features.slice(1).map((f) => [f.name, f.source]), [["Skilled", "species"], ["Defense", "feat"]]); // Versatile, then the level 1 Fighting Style
   assert.equal(c.xp, 0);
   assert.equal(c.updated_at, "2026-12-12 10:00:00");
 });
@@ -54,14 +55,16 @@ test("every SRD class's example makes a character", () => {
     const c = Create.character(choices, srd);
     assert.equal(c.classes[0].class, cls.name);
     const l1 = Create.options(srd).spells(cls.name);
-    assert.equal(c.spells.filter((s) => !s.prepared).length, l1.cantrips, `${cls.name} cantrips`);
-    assert.equal(c.spells.filter((s) => s.prepared).length, l1.prepared, `${cls.name} spells`);
+    const own = c.spells.filter((s) => s.class === cls.name); // not the origin feat's
+    assert.equal(own.filter((s) => !s.prepared).length, l1.cantrips, `${cls.name} cantrips`);
+    assert.equal(own.filter((s) => s.prepared).length, l1.prepared, `${cls.name} spells`);
   }
 });
 
 test("homebrew: other things, picks from a list, and a species' languages", () => {
   const choices = { ...Create.example("Lampwarden", both), background: "Lamplighter", species: "Mossfolk", lineage: "Riverbank Mossfolk",
-    size: "small", plus_2: "wis", plus_1: ["dex"], class_equipment: "A", background_equipment: "A", equipment_picks: ["Patchwork Coat"] };
+    size: "small", plus_2: "wis", plus_1: ["dex"], class_equipment: "A", background_equipment: "A", equipment_picks: ["Patchwork Coat"],
+    feat_ability: undefined, feat_cantrips: undefined, feat_spells: undefined }; // the Lamplighter's feat grants no spells
   const s = Create.options(both).skills("Lampwarden", "Lamplighter");
   assert.equal(s.from[0], "Quiet Step"); // the one class option the background doesn't give, then any skill
   choices.skills = s.from.slice(0, s.count);
@@ -126,14 +129,15 @@ test("above level 1: subclass, feats and their increases, spells and hit points 
   assert.deepEqual(c.ability_origins.str, { base: 15, background: 2 }); // feat increases show as "Other" on the sheet
   assert.equal(c.max_hp, 10 + 7 * 6 + 8 * 3); // d10, then 6 a level, plus Con +3 at every level
   assert.equal(c.xp, 34000);
-  assert.deepEqual(c.features.map((f) => f.name), ["Savage Attacker", "Defense", "Grappler"]); // not Ability Score Improvement
+  assert.deepEqual(c.features.map((f) => f.name), ["Savage Attacker", "Skilled", "Defense", "Grappler"]); // not Ability Score Improvement
   const rolled = Create.character({ ...choices, hp_method: "rolled", hp_rolls: [10, 1, 1, 1, 1, 1, 1] }, srd);
   assert.equal(rolled.max_hp, 10 + 10 + 6 * 1 + 8 * 3);
 
   const wiz = Create.character(Create.example("Wizard", srd, 5), srd);
-  assert.equal(wiz.spells.filter((s) => !s.prepared).length, 4);
-  assert.equal(wiz.spells.filter((s) => s.prepared).length, 9);
-  const levels = wiz.spells.filter((s) => s.prepared).map((s) => srd.ref.spells.find((x) => x.name === s.name).level);
+  const own = wiz.spells.filter((s) => s.class === "Wizard");
+  assert.equal(own.filter((s) => !s.prepared).length, 4);
+  assert.equal(own.filter((s) => s.prepared).length, 9);
+  const levels = own.filter((s) => s.prepared).map((s) => srd.ref.spells.find((x) => x.name === s.name).level);
   assert.ok(Math.max(...levels) <= 3);
   const warlock = Create.options(srd).spells("Warlock", 9);
   assert.equal(warlock.maxSpell, 5); // pact slots: half the level, rounded up, at most 5
@@ -217,7 +221,7 @@ test("level up: a Wizard gains a spell level, prepared spells and a cantrip", ()
   assert.ok(!o5.spells.from.some((n) => wiz4.spells.some((s) => s.name === n))); // only spells not known yet
   const r = up(wiz4, { class: "Wizard", spells: o5.spells.from.slice(-o5.spells.count) });
   assert.deepEqual(r.problems, []);
-  assert.equal(r.character.spells.filter((s) => s.prepared).length, Create.options(srd).spells("Wizard", 5).prepared);
+  assert.equal(r.character.spells.filter((s) => s.prepared && s.class === "Wizard").length, Create.options(srd).spells("Wizard", 5).prepared);
 });
 
 test("level up: multiclassing into Rogue", () => {
@@ -278,4 +282,83 @@ test("levelling up one level at a time matches making the character at that leve
     for (const prepared of [true, false]) assert.equal(c.spells.filter((s) => s.prepared === prepared).length, made.spells.filter((s) => s.prepared === prepared).length, cls);
     assert.equal(c.proficiencies.filter((p) => p.kind === "mastery").length, made.proficiencies.filter((p) => p.kind === "mastery").length, cls);
   }
+});
+
+// ---------------------------------------------------------------- the origin feat's spells
+test("the origin feat's spells: Magic Initiate (Cleric) for a Fighter", () => {
+  const fsp = Create.options(srd).featSpells("Acolyte");
+  assert.equal(fsp.list, "Cleric");
+  assert.deepEqual([fsp.cantrips, fsp.spells, fsp.level], [2, 1, 1]);
+  const base = { ...FIGHTER, background: "Acolyte", plus_2: "wis", plus_1: ["int"], skills: ["Athletics", "Perception"], equipment_picks: ["Amulet"] };
+  const p = (changes) => Create.problems({ ...base, ...changes }, srd).join("\n");
+  assert.match(p({}), /feat_ability: choose the ability Magic Initiate \(Cleric\)'s spells are cast with: int, wis, cha/);
+  assert.match(p({}), /feat_cantrips: choose 2 Cleric cantrips for Magic Initiate \(Cleric\); you chose 0/);
+  assert.match(p({}), /feat_spells: choose 1 level 1 Cleric spell for Magic Initiate \(Cleric\); you chose 0/);
+  const choices = { ...base, feat_ability: "WIS", feat_cantrips: ["Guidance", "Sacred Flame"], feat_spells: ["Bless"] };
+  assert.deepEqual(Create.problems(choices, srd), []);
+  const c = Create.character(choices, srd);
+  assert.deepEqual(c.features[0], { ...c.features[0], name: "Magic Initiate (Cleric)", spell_ability: "wis" });
+  assert.equal(c.features[0].spell_list, undefined); // the list is in the name
+  assert.deepEqual(c.spells.map((s) => [s.name, s.class, s.prepared, s.always_prepared]), [
+    ["Guidance", "Magic Initiate (Cleric)", false, false], ["Sacred Flame", "Magic Initiate (Cleric)", false, false],
+    ["Bless", "Magic Initiate (Cleric)", true, true]]);
+  assert.match(p({ ...choices, feat_cantrips: ["Fire Bolt", "Light"] }), /"Fire Bolt" isn't Cleric cantrip for Magic Initiate \(Cleric\)/);
+  assert.match(p({ ...choices, feat_spells: ["Cure Wounds", "Bless"] }), /choose 1 level 1 Cleric spell/);
+  assert.match(p({ ...choices, feat_ability: "str" }), /feat_ability: "str" isn't one of int, wis, cha/);
+  assert.match(p({ ...choices, feat_list: "Wizard" }), /Acolyte's Magic Initiate \(Cleric\) uses the Cleric list; leave feat_list out/);
+  assert.match(problems({ feat_cantrips: ["Light"] }), /feat_cantrips: Soldier's origin feat grants no spells; leave feat_cantrips out/);
+});
+
+test("an origin feat that leaves its list to choose", () => {
+  const extra = '{"kind":"source","title":"Test","license":"MIT"}\n{"kind":"background","name":"Wanderer","ability_scores":["str","dex","con"],"feat":"Magic Initiate","skills":["Survival","Stealth"]}\n';
+  const built = Rules.build(Rules.load([file("tests/data/srd-5.2.1.jsonl"), { name: "w.jsonl", data: extra }]));
+  const base = { ...FIGHTER, background: "Wanderer", background_equipment: undefined, equipment_picks: undefined, plus_2: "str", plus_1: ["con"],
+    skills: ["Athletics", "Perception"], feat_ability: "int", feat_cantrips: ["Fire Bolt", "Light"], feat_spells: ["Magic Missile"] };
+  assert.match(Create.problems(base, built).join("\n"), /feat_list: choose the spell list for Magic Initiate \(Cleric, Druid, Wizard\)/);
+  const c = Create.character({ ...base, feat_list: "wizard" }, built);
+  assert.deepEqual(c.features[0].spell_list, "Wizard");
+  assert.equal(c.spells.find((s) => s.name === "Magic Missile").class, "Magic Initiate");
+  const fsp = Create.options(built).featSpells("Wanderer");
+  assert.equal(fsp.list, null);
+  assert.deepEqual(fsp.lists, ["Cleric", "Druid", "Wizard"]);
+});
+
+// ---------------------------------------------------------------- species traits
+test("the Human's Skillful and Versatile", () => {
+  const t = Create.options(srd).speciesTraits("Human");
+  assert.deepEqual([t.skills, t.featCategory], [1, "origin"]);
+  assert.ok(t.feats.includes("Skilled") && !t.feats.includes("Grappler"));
+  const c = Create.character(FIGHTER, srd);
+  assert.ok(c.skills.some((s) => s.skill === "History"));
+  assert.deepEqual(c.features.find((f) => f.name === "Skilled").source, "species");
+  const p = (changes) => Create.problems({ ...FIGHTER, ...changes }, srd).join("\n");
+  assert.match(p({ species_skills: undefined }), /species_skills: choose 1 skill for Human; you chose 0/);
+  assert.match(p({ species_skills: ["Athletics"] }), /species_skills: Athletics is already one of the character's skills/);
+  assert.match(p({ species_feat: undefined }), /species_feat: choose Origin feat for Human \(Alert, Magic Initiate, Savage Attacker, Skilled\)/);
+  assert.match(p({ species_feat: "Grappler" }), /"Grappler" isn't Origin feat for Human/);
+  assert.match(p({ species_feat: "Savage Attacker" }), /species_feat: Soldier already gives Savage Attacker, and it can only be taken once/);
+  assert.match(Create.problems({ ...Create.example("Fighter", srd), species_skills: ["History"] }, srd).join("\n"), /species_skills: Dragonborn gives no skill of your choice/);
+  // Every example with a Human passes.
+  for (const cls of srd.ref.classes) {
+    const ex = Create.example(cls.name, srd);
+    const human = { ...ex, species: "Human", lineage: undefined, size: "medium" };
+    const fix = Create.example(cls.name, { ...srd, ref: { ...srd.ref, species: srd.ref.species.filter((s) => s.name === "Human") } });
+    assert.deepEqual(Create.problems({ ...human, species_skills: fix.species_skills, species_feat: fix.species_feat }, srd), [], cls.name);
+  }
+});
+
+test("Magic Initiate as the Human's feat: its own list, ability and spells", () => {
+  const acolyte = { ...FIGHTER, background: "Acolyte", plus_2: "wis", plus_1: ["int"], skills: ["Athletics", "Perception"], equipment_picks: ["Amulet"],
+    feat_ability: "wis", feat_cantrips: ["Guidance", "Sacred Flame"], feat_spells: ["Bless"], species_skills: ["History"], species_feat: "Magic Initiate" };
+  const p = (changes) => Create.problems({ ...acolyte, ...changes }, srd).join("\n");
+  assert.match(p({}), /species_feat_list: choose the spell list for Magic Initiate \(Cleric, Druid, Wizard\)/);
+  assert.match(p({ species_feat_list: "Cleric", species_feat_ability: "int", species_feat_cantrips: ["Light", "Thaumaturgy"], species_feat_spells: ["Command"] }),
+    /species_feat_list: Magic Initiate already has the Cleric list from Acolyte; choose a different list/);
+  const choices = { ...acolyte, species_feat_list: "Wizard", species_feat_ability: "int", species_feat_cantrips: ["Fire Bolt", "Light"], species_feat_spells: ["Shield"] };
+  assert.deepEqual(Create.problems(choices, srd), []);
+  const c = Create.character(choices, srd);
+  assert.deepEqual(c.features.slice(0, 2).map((f) => [f.name, f.source, f.spell_ability]),
+    [["Magic Initiate (Cleric)", "background", "wis"], ["Magic Initiate (Wizard)", "species", "int"]]);
+  assert.deepEqual(c.spells.filter((s) => s.class === "Magic Initiate (Wizard)").map((s) => [s.name, s.always_prepared]), [["Fire Bolt", false], ["Light", false], ["Shield", true]]);
+  assert.match(Create.problems({ ...FIGHTER, species_feat_ability: "int" }, srd).join("\n"), /species_feat_ability: Skilled grants no spells; leave species_feat_ability out/);
 });

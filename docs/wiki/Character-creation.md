@@ -11,12 +11,12 @@ On the start screen, choose rules data, type a name and press **Make a character
 ![The ability scores step: standard array, with the background's +2 and +1](images/wizard.png)
 
 1. **Class:** hit die, saving throws, armor and spellcasting at a glance, with the class's rules text on demand. Then the level, the subclass once the level reaches it (level 3 in the SRD), and optionally a second and third class with their levels.
-2. **Origin:** background (its ability increases, skills, tool and origin feat), species, lineage and size where the species has them, and two languages.
+2. **Origin:** background (its ability increases, skills, tool and origin feat), species, lineage and size where the species has them, and two languages. A species that gives a skill or a feat of your choice (the Human's Skillful and Versatile) asks for them here.
 3. **Ability scores:** the standard array, point buy (with the points left), rolls (4d6, dropping the lowest, rolled in the page) or scores typed in. Then the background's +2 and +1, or +1 to all three.
 4. **Feats and hit points:** shown above level 1, or when level 1 grants a feat (a Fighter's Fighting Style). A feat for each level that grants one, with the abilities its increases raise, and hit points fixed or rolled.
 5. **Skills:** the class's picks, with the background's skills already counted, a skill from a later class that gives one, and weapons to master for classes with Weapon Mastery.
 6. **Equipment:** the first class's and background's options (items or gold), and a pick wherever an option offers one, such as a Holy Symbol.
-7. **Spells:** for spellcasters, cantrips and prepared spells from each class's list, up to the spell level its class level reaches, with a line about each.
+7. **Spells:** for spellcasters, cantrips and prepared spells from each class's list, up to the spell level its class level reaches, with a line about each. When the origin feat grants spells (the Acolyte's and Sage's Magic Initiate), its list if it isn't named, the ability to cast them with, and its cantrips and spell, for any class.
 8. **Details:** name, player, alignment and personality, all but the name optional.
 9. **Review:** the finished character, or a list of what's left to choose, each with a button to its step.
 
@@ -82,6 +82,12 @@ The same Fighter at level 5, with two levels of Rogue (character level 7):
 | `equipment_picks` | names | One item for each choice in the chosen options, such as which Holy Symbol or Musical Instrument. |
 | `cantrips`, `spells` | names | For spellcasters: as many cantrips and prepared spells as the class has at its level, from the class's spell list, up to the highest spell level of its slots. |
 | `cantrips_2`, `spells_2`, `cantrips_3`, `spells_3` | names | The same for a second and third class, each counted as if it were the only class at its level. |
+| `feat_list` | class | When the origin feat grants spells and the background doesn't name its list ("Magic Initiate (Cleric)" does): the class list they come from. |
+| `feat_ability` | ability | The ability the origin feat's spells are cast with, when it offers a choice (Magic Initiate: `int`, `wis` or `cha`). |
+| `feat_cantrips`, `feat_spells` | names | The origin feat's cantrips and spells, as many as it grants, from its list at its spell level. |
+| `species_skills` | names | When the species gives skills of your choice (the Human's Skillful): any skill the character doesn't already have. |
+| `species_feat` | name | When the species gives a feat (the Human's Versatile: an Origin feat). A feat that can't be repeated can't also be the background's. Skilled's three proficiencies of your choice are added on the sheet. |
+| `species_feat_list`, `species_feat_ability`, `species_feat_cantrips`, `species_feat_spells` | | The species feat's spells, the same way as the origin feat's. Magic Initiate taken twice needs a different list each time. |
 | `player`, `alignment`, `deity`, `personality`, `ideals`, `bonds`, `flaws`, `appearance`, `backstory`, `notes` | text | Optional. |
 
 ## What it works out
@@ -93,8 +99,8 @@ The same Fighter at level 5, with two levels of Rogue (character level 7):
 - **Feats:** each one on the Features page, except Ability Score Improvement, which shows only in the scores.
 - **Species:** size and speed. Darkvision and traits come from the rules data on the sheet.
 - **Equipment:** the items and gold of the options chosen. Armor and a shield the class is trained in are worn (one suit of armor), and weapons are equipped, ready on the Combat page.
-- **Spells:** cantrips, and the level 1 spells, prepared.
+- **Spells:** each class's cantrips and prepared spells; and the origin feat's, with the feat as their source and its spell always prepared when the feat says so. On the sheet the feat gets its own block with its ability, save DC and attack: see [Spells](Spells.md#spells-from-feats).
 
 To take the character higher later, use **Level up…** on the sheet: see [Levelling up](Levelling-up.md).
 
-Everything stays editable on the sheet afterwards. Class features come from the rules data on the sheet. Spell slots, including a multiclass spellcaster's, are worked out by the sheet. Spells from feats (Magic Initiate's, for instance) aren't chosen here: add them on the Spells page.
+Everything stays editable on the sheet afterwards. Class features come from the rules data on the sheet. Spell slots, including a multiclass spellcaster's, are worked out by the sheet. The free cast of a feat's spell is offered on the Resources page, to add with one click.

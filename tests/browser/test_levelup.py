@@ -12,6 +12,7 @@ FIGHTER = {
     "abilities": "standard_array", "str": 15, "dex": 13, "con": 14, "int": 8, "wis": 12, "cha": 10, "plus_2": "str", "plus_1": ["con"],
     "skills": ["Perception", "Survival"], "masteries": ["Greatsword", "Longbow", "Flail"], "languages": ["Dwarvish", "Giant"],
     "class_equipment": "A", "background_equipment": "A", "equipment_picks": ["Playing Cards"], "feats": ["Defense"],
+    "species_skills": ["History"], "species_feat": "Skilled",
 }
 
 

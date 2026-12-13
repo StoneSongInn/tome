@@ -225,3 +225,39 @@ test("starting equipment: options of items, picks, other things and gold", () =>
   assert.match(problemsOf(owner, eq({ class: "Mage", option: "A", gp: 1 }), eq({ class: "Mage", option: "A", gp: 2 })), /is already defined/);
   assert.match(problemsOf(owner, '{"kind":"background","name":"Scribe","languages":["Tradecan"]}'), /did you mean "Tradecant"/);
 });
+
+test("feats that grant spells", () => {
+  const owner = '{"kind":"class","name":"Mage","hit_die":6}\n{"kind":"class","name":"Priest","hit_die":8}';
+  const feat = (o) => JSON.stringify({ kind: "feat", name: "Spark", category: "origin", ...o });
+  const full = { spell_cantrips: 2, spell_count: 1, spell_level: 1, spell_lists: ["Mage", "Priest"], spell_abilities: ["int", "wis"],
+    spells_always_prepared: true, spell_free_cast: "long" };
+  const ref = Rules.build(load(owner, feat(full), '{"kind":"feat","name":"Alert","category":"origin"}')).ref;
+  const spark = ref.feats.find((f) => f.name === "Spark");
+  assert.deepEqual({ ...spark, name: undefined, category: undefined, repeatable: undefined, prerequisite: undefined, ability_text: undefined },
+    { name: undefined, category: undefined, repeatable: undefined, prerequisite: undefined, ability_text: undefined, ...full });
+  assert.equal(ref.feats.find((f) => f.name === "Alert").spell_count, 0);
+  const bad = (o) => problemsOf(owner, feat(o));
+  assert.match(bad({ spell_lists: ["Mage"], spell_abilities: ["int"] }), /needs spell_cantrips or spell_count/);
+  assert.match(bad({ spell_cantrips: 2, spell_abilities: ["int"] }), /spell_lists: give the class spell lists/);
+  assert.match(bad({ spell_cantrips: 2, spell_lists: ["Mage"] }), /spell_abilities: give the abilities/);
+  assert.match(bad({ spell_count: 1, spell_lists: ["Mage"], spell_abilities: ["int"] }), /spell_count needs spell_level/);
+  assert.match(bad({ spell_cantrips: 1, spell_free_cast: "long", spell_lists: ["Mage"], spell_abilities: ["int"] }), /give spell_count too/);
+  assert.match(bad({ ...full, spell_free_cast: "dawn" }), /"dawn" is not one of long, short/);
+  assert.match(bad({ ...full, spell_lists: ["Mago"] }), /refers to class "Mago".*did you mean "Mage"/);
+  assert.match(bad({ ...full, spell_level: 10 }), /spell_level/);
+});
+
+test("featChoice splits a feat and its chosen list", () => {
+  const feats = ["Magic Initiate", "Magic", "Alert"];
+  assert.deepEqual(Rules.featChoice("Magic Initiate (Cleric)", feats), { feat: "Magic Initiate", choice: "Cleric" });
+  assert.deepEqual(Rules.featChoice("magic initiate", feats), { feat: "Magic Initiate", choice: "" });
+  assert.deepEqual(Rules.featChoice("Alert", feats), { feat: "Alert", choice: "" });
+  assert.equal(Rules.featChoice("Lucky", feats), null);
+});
+
+test("species that give a skill and a feat of the player's choice", () => {
+  const ref = Rules.build(load('{"kind":"species","name":"Wanderfolk","size":"medium","speed":30,"skill_count":2,"feat_category":"origin"}')).ref;
+  assert.deepEqual([ref.species[0].skill_count, ref.species[0].feat_category], [2, "origin"]);
+  assert.match(problemsOf('{"kind":"species","name":"A","feat_category":"orgin"}'), /"orgin" is not one of origin, general, fighting_style, epic_boon \(did you mean "origin"\?\)/);
+  assert.match(problemsOf('{"kind":"species","name":"A","skill_count":0}'), /skill_count/);
+});

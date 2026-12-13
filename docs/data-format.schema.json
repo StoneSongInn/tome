@@ -927,6 +927,34 @@
             }
           ]
         },
+        "skill_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 18
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "feat_category": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "origin",
+                "general",
+                "fighting_style",
+                "epic_boon"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "text": {
           "anyOf": [
             {
@@ -1130,6 +1158,99 @@
             }
           ]
         },
+        "spell_cantrips": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spell_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spell_level": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spell_lists": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spell_abilities": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "str",
+                  "dex",
+                  "con",
+                  "int",
+                  "wis",
+                  "cha"
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spells_always_prepared": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spell_free_cast": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "long",
+                "short"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "text": {
           "anyOf": [
             {
@@ -1140,6 +1261,29 @@
             }
           ]
         }
+      },
+      "dependentRequired": {
+        "spell_cantrips": [
+          "spell_lists",
+          "spell_abilities"
+        ],
+        "spell_count": [
+          "spell_lists",
+          "spell_abilities",
+          "spell_level"
+        ],
+        "spell_level": [
+          "spell_lists",
+          "spell_abilities"
+        ],
+        "spells_always_prepared": [
+          "spell_lists",
+          "spell_abilities"
+        ],
+        "spell_free_cast": [
+          "spell_lists",
+          "spell_abilities"
+        ]
       }
     },
     "optional_feature": {
