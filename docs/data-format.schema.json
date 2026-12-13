@@ -27,7 +27,8 @@
           "weapon_mastery",
           "skill",
           "condition",
-          "language"
+          "language",
+          "starting_equipment"
         ]
       }
     },
@@ -222,6 +223,18 @@
         },
         "then": {
           "$ref": "#/$defs/language"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "kind": {
+              "const": "starting_equipment"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/$defs/starting_equipment"
         }
       }
     ]
@@ -815,6 +828,19 @@
             }
           ]
         },
+        "languages": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "text": {
           "anyOf": [
             {
@@ -919,6 +945,19 @@
           ]
         },
         "tools": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "languages": {
           "anyOf": [
             {
               "type": "array",
@@ -1633,6 +1672,196 @@
           ]
         }
       }
+    },
+    "starting_equipment": {
+      "description": "A starting_equipment record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "option"
+      ],
+      "properties": {
+        "kind": {
+          "const": "starting_equipment"
+        },
+        "class": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "background": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "option": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H"
+          ]
+        },
+        "item": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "choose": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "choose_category": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "adventuring_gear",
+                  "ammunition",
+                  "artisans_tools",
+                  "food_and_drink",
+                  "gaming_set",
+                  "heavy_armor",
+                  "instrument",
+                  "light_armor",
+                  "medium_armor",
+                  "melee_weapon",
+                  "mount",
+                  "ranged_weapon",
+                  "shield",
+                  "spellcasting_focus",
+                  "tack_and_harness",
+                  "tools",
+                  "vehicle"
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "other": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gp": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "required": [
+                "class"
+              ]
+            },
+            {
+              "required": [
+                "background"
+              ]
+            }
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "required": [
+                "item"
+              ]
+            },
+            {
+              "required": [
+                "choose"
+              ]
+            },
+            {
+              "required": [
+                "choose_category"
+              ]
+            },
+            {
+              "required": [
+                "other"
+              ]
+            },
+            {
+              "required": [
+                "gp"
+              ]
+            }
+          ]
+        }
+      ]
     }
   }
 }
