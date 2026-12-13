@@ -849,7 +849,7 @@ const Rules = (() => {
       })),
       classes: sorted("classes", "name").map((c) => ({
         ...pick(c, "name", "hit_die", "saves", "spellcasting_ability", "caster_progression", "subclass_title", "armor",
-          "weapons", "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries"),
+          "weapons", "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants"),
         subclasses: sorted("subclasses", "name").filter((s) => s.class === c.name)
           .map((s) => pick(s, "name", "short_name", "caster_progression", "spellcasting_ability")),
       })),
@@ -912,7 +912,7 @@ const Rules = (() => {
   // the same definitions the checks use.
   const spec = Object.freeze({
     KINDS, T, ABILITIES, FEAT_CATEGORY, DICE, DAMAGE, INVISIBLE, MAX_STRING_BYTES, MAX_DEPTH: 8,
-    abilityFor, suggest, NAMELESS, squash, EQUIPMENT_THING,
+    abilityFor, suggest, NAMELESS, squash, EQUIPMENT_THING, ITEM_CATEGORIES, SIZES, FEAT_CATEGORIES,
     // Format-1 record -> format-2 records; null if its old values are wrong.
     upgrade(obj) {
       try { return isV1(obj) ? upgrade(obj) : null; } catch (err) { if (err instanceof Problem) return null; throw err; }
