@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/ashahide/tome/raw/main/docs/data-format.schema.json",
+  "$id": "https://github.com/StoneSongInn/tome/raw/main/docs/data-format.schema.json",
   "title": "Tome rules data (format 2)",
   "description": "A .json file of Tome rules data: an array of records. Made by scripts/lint-data.js --schema from web/static/rules.js.",
   "type": "array",
@@ -254,7 +254,7 @@
   },
   "$defs": {
     "source": {
-      "description": "A source record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A source record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -305,7 +305,7 @@
       }
     },
     "class": {
-      "description": "A class record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A class record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -557,7 +557,7 @@
       }
     },
     "class_level": {
-      "description": "A class_level record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A class_level record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -740,7 +740,7 @@
       }
     },
     "subclass": {
-      "description": "A subclass record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A subclass record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -815,7 +815,7 @@
       }
     },
     "class_feature": {
-      "description": "A class_feature record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A class_feature record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1109,7 +1109,7 @@
       }
     },
     "species": {
-      "description": "A species record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A species record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1227,7 +1227,7 @@
       }
     },
     "species_variant": {
-      "description": "A species_variant record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A species_variant record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1259,7 +1259,7 @@
       }
     },
     "species_trait": {
-      "description": "A species_trait record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A species_trait record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1396,7 +1396,7 @@
       }
     },
     "background": {
-      "description": "A background record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A background record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1493,7 +1493,7 @@
       }
     },
     "feat": {
-      "description": "A feat record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A feat record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1806,7 +1806,7 @@
       }
     },
     "optional_feature": {
-      "description": "A optional_feature record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A optional_feature record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1848,7 +1848,7 @@
       }
     },
     "spell": {
-      "description": "A spell record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A spell record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2079,7 +2079,7 @@
       }
     },
     "item": {
-      "description": "A item record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A item record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2276,7 +2276,7 @@
       }
     },
     "weapon_mastery": {
-      "description": "A weapon_mastery record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A weapon_mastery record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2304,7 +2304,7 @@
       }
     },
     "skill": {
-      "description": "A skill record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A skill record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2343,7 +2343,7 @@
       }
     },
     "condition": {
-      "description": "A condition record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A condition record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2371,7 +2371,7 @@
       }
     },
     "language": {
-      "description": "A language record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A language record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2423,7 +2423,7 @@
       }
     },
     "starting_equipment": {
-      "description": "A starting_equipment record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "description": "A starting_equipment record: see https://github.com/StoneSongInn/tome/blob/main/docs/data-format.md",
       "type": "object",
       "additionalProperties": false,
       "required": [
