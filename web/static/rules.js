@@ -109,7 +109,9 @@ const Rules = (() => {
       // Spells the feat grants: how many, from which class lists, cast with which ability.
       between(opt("spell_cantrips", T.int), 1, 10), between(opt("spell_count", T.int), 1, 10), between(opt("spell_level", T.int), 1, 9),
       opt("spell_lists", T.strings), opt("spell_abilities", T.abilities), opt("spells_always_prepared", T.bool),
-      oneOf(opt("spell_free_cast", T.string), ...FREE_CAST), ...usesFields(), opt("text", T.string)],
+      oneOf(opt("spell_free_cast", T.string), ...FREE_CAST), ...usesFields(),
+      // Skill or tool proficiencies of the player's choice (Skilled: 3).
+      between(opt("proficiency_choices", T.int), 1, 10), opt("text", T.string)],
     optional_feature: [req("feature_type", T.string), opt("prerequisite", T.string), opt("text", T.string)],
     spell: [between(req("level", T.int), 0, 9), opt("school", T.string), opt("casting_time", T.string), opt("range", T.string),
       opt("components", T.string), opt("duration", T.string), opt("concentration", T.bool), opt("ritual", T.bool),
@@ -711,7 +713,7 @@ const Rules = (() => {
     species_variants: ["species", "name", "text", "source"],
     backgrounds: ["name", "abilities", "feat", "feat_ref", "skills", "tools", "languages", "text", "source"],
     feats: ["name", "category", "repeatable", "prerequisite", "ability_text", "spell_cantrips", "spell_count", "spell_level", "spell_lists",
-      "spell_abilities", "spells_always_prepared", "spell_free_cast", ...USES, "text", "source"],
+      "spell_abilities", "spells_always_prepared", "spell_free_cast", ...USES, "proficiency_choices", "text", "source"],
     optional_features: ["name", "kind", "prerequisite", "text", "source"],
     classes: ["name", "hit_die", "saves", "spellcasting_ability", "caster_progression", "subclass_title", "armor", "weapons",
       "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants", "primary_abilities",
@@ -770,7 +772,7 @@ const Rules = (() => {
           prerequisite: s("prerequisite"), ability_text: s("ability_increase"),
           spell_cantrips: f.spell_cantrips ?? 0, spell_count: f.spell_count ?? 0, spell_level: f.spell_level ?? 0,
           spell_lists: list("spell_lists"), spell_abilities: list("spell_abilities"), spells_always_prepared: f.spells_always_prepared === true,
-          spell_free_cast: s("spell_free_cast"), ...usesOf(f) });
+          spell_free_cast: s("spell_free_cast"), ...usesOf(f), proficiency_choices: f.proficiency_choices ?? 0 });
         break;
       case "optional_feature": Object.assign(out, { kind: f.feature_type, prerequisite: s("prerequisite") }); break;
       case "class":
@@ -935,7 +937,7 @@ const Rules = (() => {
       })),
       backgrounds: sorted("backgrounds", "name").map((r) => pick(r, "name", "abilities", "feat", "feat_ref", "skills", "tools", "languages")),
       feats: sorted("feats", "category", "name").map((r) => pick(r, "name", "category", "repeatable", "prerequisite", "ability_text",
-        "spell_cantrips", "spell_count", "spell_level", "spell_lists", "spell_abilities", "spells_always_prepared", "spell_free_cast", ...USES)),
+        "spell_cantrips", "spell_count", "spell_level", "spell_lists", "spell_abilities", "spells_always_prepared", "spell_free_cast", ...USES, "proficiency_choices")),
       optional_features: sorted("optional_features", "kind", "name").map((r) => pick(r, "name", "kind", "prerequisite")),
       // Roll metadata for the Combat page's actions; the dice are the first "NdM" in the text.
       spells: sorted("spells", "level", "name").map((r) => ({

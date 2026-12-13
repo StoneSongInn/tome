@@ -62,7 +62,7 @@ const Create = (() => {
     class_equipment: "string", background_equipment: "string", equipment_picks: "strings",
     hp_method: "string", hp_rolls: "ints", feats: "strings", improvements: "strings",
     feat_list: "string", feat_ability: "string", feat_cantrips: "strings", feat_spells: "strings",
-    species_skills: "strings", species_feat: "string",
+    species_skills: "strings", species_feat: "string", feat_proficiencies: "strings", species_feat_proficiencies: "strings",
     species_feat_list: "string", species_feat_ability: "string", species_feat_cantrips: "strings", species_feat_spells: "strings",
     ...Object.fromEntries(SLOTS.flatMap((s) => [[s.class, "string"], [s.level, "int"], [s.subclass, "string"], [s.cantrips, "strings"],
       [s.spells, "strings"], [s.skills, "strings"]])),
@@ -142,6 +142,36 @@ const Create = (() => {
   function applyScoreFeatures(features, scores) {
     const out = { ...scores };
     for (const f of features) for (const a of f.raises) if (out[a] < f.max) out[a] = Math.min(f.max, out[a] + f.by);
+    return out;
+  }
+
+  // Tools a proficiency of your choice can be (artisan's tools, gaming sets,
+  // instruments, other tools), by name.
+  const TOOL_TYPES = ["AT", "GS", "INS", "T"];
+  const toolNames = (ix) => (ix.ref.items || []).filter((i) => TOOL_TYPES.includes(i.type)).map((i) => i.name);
+  // Skill or tool proficiencies a feat lets the player choose (Skilled): how
+  // many, and what's left to choose from given what the character knows.
+  function proficiencyChoice(ix, featName, known) {
+    const fc = featName ? R.featChoice(featName, (ix.ref.feats || []).map((f) => f.name)) : null;
+    const n = (fc && ix.feat(fc.feat)?.proficiency_choices) || 0;
+    if (!n) return null;
+    const from = [...(ix.ref.skills || []).map((s) => s.name), ...toolNames(ix)].filter((x) => !known.some((k) => same(k, x)));
+    return { feat: fc.feat, count: n, from };
+  }
+  // Check picks for it under key; returns {skills, tools}.
+  function proficiencyPicks(ix, choice, list, key, known, bad) {
+    const out = { skills: [], tools: [] };
+    list = list || [];
+    if (!choice) return out;
+    const seen = [];
+    for (const x of list) {
+      const skill = ix.skill(x)?.name, tool = toolNames(ix).find((t) => same(t, x));
+      if (!skill && !tool) bad(`${key}: ${quote(x)} isn't a skill or tool in the rules data${meant(x, choice.from)}`);
+      else if (known.some((k) => same(k, skill || tool))) bad(`${key}: the character already has ${skill || tool}; choose another`);
+      else if (seen.some((k) => same(k, skill || tool))) bad(`${key}: ${skill || tool} is listed twice`);
+      else { seen.push(skill || tool); (skill ? out.skills : out.tools).push(skill || tool); }
+    }
+    if (list.length !== choice.count) bad(`${key}: choose ${choice.count} skills or tools for ${choice.feat}; you chose ${list.length}`);
     return out;
   }
 
@@ -316,6 +346,9 @@ const Create = (() => {
       },
       // The spells a feat grants, by its name, or null.
       featSpellsOf: (feat) => featSpellsFor(ix, feat),
+      // Skills or tools a feat lets the player choose, given what the character
+      // knows: {feat, count, from}, or null.
+      proficiencyChoice: (feat, known = []) => proficiencyChoice(ix, feat, known),
     };
   }
 
@@ -651,6 +684,18 @@ const Create = (() => {
     }
     const speciesFeature = speciesFeat ? (spFsp && !spFsp.list && spSpells.list ? `${speciesFeat} (${spSpells.list})` : speciesFeat) : null;
 
+    // Skills or tools of the player's choice from the origin and species feats (Skilled).
+    const knownProfs = [...(bg?.skills || []), ...classSkills, ...extraSkills, ...speciesSkills].map((n) => ix.skill(n)?.name || n)
+      .concat(cls?.tools || [], bg?.tools || []);
+    const featProfs = { skills: [], tools: [] }, speciesProfs = { skills: [], tools: [] };
+    const bgChoice = proficiencyChoice(ix, bg?.feat, knownProfs);
+    if (bgChoice) Object.assign(featProfs, proficiencyPicks(ix, bgChoice, c.feat_proficiencies, "feat_proficiencies", knownProfs, bad));
+    else if (c.feat_proficiencies) bad(`feat_proficiencies: ${bgName ? `${bgName}'s origin feat` : "the origin feat"} gives no proficiencies of your choice; leave feat_proficiencies out`);
+    const known2 = [...knownProfs, ...featProfs.skills, ...featProfs.tools];
+    const spChoice = proficiencyChoice(ix, speciesFeat, known2);
+    if (spChoice) Object.assign(speciesProfs, proficiencyPicks(ix, spChoice, c.species_feat_proficiencies, "species_feat_proficiencies", known2, bad));
+    else if (c.species_feat_proficiencies) bad(`species_feat_proficiencies: ${speciesFeat || "the species' feat"} gives no proficiencies of your choice; leave species_feat_proficiencies out`);
+
     // Hit points: the first class's die at level 1, then fixed or rolled.
     const hpMethod = c.hp_method ?? "fixed";
     const dice = classes.flatMap((x, i) => Array.from({ length: x.level - (i === 0 ? 1 : 0) }, () => x.ref.hit_die));
@@ -668,7 +713,7 @@ const Create = (() => {
     const prof = (kind, name) => { if (!proficiencies.some((p) => p.kind === kind && same(p.name, name))) proficiencies.push({ kind, name }); };
     for (const a of cls.armor || []) prof("armor", capital(a));
     for (const w of cls.weapons || []) prof("weapon", capital(w));
-    for (const t of [...(cls.tools || []), ...(bg.tools || [])]) prof("tool", t);
+    for (const t of [...(cls.tools || []), ...(bg.tools || []), ...featProfs.tools, ...speciesProfs.tools]) prof("tool", t);
     for (const x of classes.slice(1)) {
       for (const a of x.ref.multiclass_armor || []) prof("armor", capital(a));
       for (const w of x.ref.multiclass_weapons || []) prof("weapon", capital(w));
@@ -692,7 +737,7 @@ const Create = (() => {
       appearance: "", backstory: "", notes: "", portrait: "", updated_at: now ?? "",
       classes: classes.map((x) => ({ class: x.name, subclass: x.subclass, level: x.level })),
       saves: [...(cls.saves || [])],
-      skills: [...(bg.skills || []), ...classSkills, ...extraSkills, ...speciesSkills].map((name) => ({ skill: ix.skill(name)?.name || name, expertise: false })),
+      skills: [...(bg.skills || []), ...classSkills, ...extraSkills, ...speciesSkills, ...featProfs.skills, ...speciesProfs.skills].map((name) => ({ skill: ix.skill(name)?.name || name, expertise: false })),
       proficiencies,
       items: mergeItems(items).map((it) => {
         const ref = ix.item(it.name);
@@ -751,7 +796,7 @@ const Create = (() => {
   // ---------------------------------------------------------------- levelling up
   const LEVEL_FIELDS = {
     class: "string", subclass: "string", hp_method: "string", hp_roll: "int", feat: "string", improvements: "strings",
-    cantrips: "strings", spells: "strings", masteries: "strings", skill: "strings",
+    cantrips: "strings", spells: "strings", masteries: "strings", skill: "strings", proficiencies: "strings",
   };
   const featName = (name) => String(name).replace(/ \(.*\)$/, ""); // "Magic Initiate (Cleric)" -> "Magic Initiate"
 
@@ -851,8 +896,8 @@ const Create = (() => {
       }
     } else if (c.subclass !== undefined) bad(`subclass: ${className} ${lv.level} doesn't gain a subclass`);
 
-    // The feat, and its increases.
-    let feat = null;
+    // The feat, its increases, and proficiencies it lets the player choose.
+    let feat = null, featPicks = { skills: [], tools: [] };
     const raised = { ...scores };
     if (lv.feat) {
       if (c.feat === undefined) bad(`feat: ${className} ${lv.level} grants a ${lv.feat.categoryName} feat: choose one (${lv.feat.from.slice(0, 12).join(", ")})`);
@@ -872,6 +917,10 @@ const Create = (() => {
             bad(inc.count ? `improvements: ${name} gives ${inc.count} increase${inc.count > 1 ? "s" : ""} of 1${inc.count > 1 ? " (name an ability twice for +2)" : ""}, from ${inc.from.join(", ")}: list ${inc.count}; you listed ${got.length}`
               : `improvements: ${name} raises no ability: leave improvements out`);
           }
+          const known = [...(character.skills || []).map((s) => s.skill), ...(character.proficiencies || []).filter((p) => p.kind === "tool").map((p) => p.name)];
+          const pc = proficiencyChoice(ix, name, known);
+          if (pc) featPicks = proficiencyPicks(ix, pc, c.proficiencies, "proficiencies", known, bad);
+          else if (c.proficiencies) bad(`proficiencies: ${name} gives no proficiencies of your choice; leave proficiencies out`);
           const cap = lv.feat.category === "epic_boon" ? 30 : 20;
           for (const a of got.slice(0, inc.count)) {
             if (!inc.from.includes(a)) bad(`improvements: ${quote(a)} isn't an ability ${name} can raise (${inc.from.join(", ")})${meant(a, inc.from)}`);
@@ -883,6 +932,7 @@ const Create = (() => {
     } else {
       if (c.feat !== undefined) bad(`feat: ${className} ${lv.level} grants no feat`);
       if (c.improvements !== undefined) bad("improvements: only with a feat that raises a score");
+      if (c.proficiencies !== undefined) bad("proficiencies: only with a feat that gives proficiencies of your choice");
     }
 
     // Hit points, with the Constitution modifier after the feat's increases.
@@ -951,6 +1001,9 @@ const Create = (() => {
       next.proficiencies.push({ kind, name });
       return true;
     };
+    for (const s of featPicks.skills) next.skills.push({ skill: s, expertise: false });
+    for (const t of featPicks.tools) prof("tool", t);
+    if (featPicks.skills.length + featPicks.tools.length) changes.push(`Proficiencies from ${feat.name}: ${[...featPicks.skills, ...featPicks.tools].join(", ")}`);
     if (lv.isNew) {
       const added = [
         ...(ref.multiclass_armor || []).map((a) => (prof("armor", capital(a)) ? `${capital(a)} armor` : null)),
@@ -1054,6 +1107,12 @@ const Create = (() => {
     if (traits.featCategory) {
       const bgFeat = R.featChoice(bg.feat || "", (ix.ref.feats || []).map((f) => f.name))?.feat;
       choices.species_feat = traits.feats.find((n) => !featSpellsFor(ix, n) && !same(n, bgFeat || "")) || traits.feats[0];
+    }
+    // Proficiencies of your choice from those feats: the first skills not had.
+    const knownEx = [...(bg.skills || []), ...choices.skills, ...(choices.species_skills || [])].map((n) => ix.skill(n)?.name || n).concat(cls.tools || [], bg.tools || []);
+    for (const [key, feat] of [["feat_proficiencies", bg.feat], ["species_feat_proficiencies", choices.species_feat]]) {
+      const pc = proficiencyChoice(ix, feat, knownEx);
+      if (pc) { choices[key] = pc.from.slice(0, pc.count); knownEx.push(...choices[key]); }
     }
     // The origin feat's spells: the first list, the best of its abilities.
     const fsp = featSpells(ix, bg);

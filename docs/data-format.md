@@ -216,6 +216,7 @@ A class's or background's starting equipment is written as `starting_equipment` 
 | `repeatable` | boolean, optional | |
 | `prerequisite` | string, optional | As printed. |
 | `ability_increase` | string, optional | As printed, e.g. "Increase your Strength or Dexterity by 1". |
+| `proficiency_choices` | integer, optional | Skill or tool proficiencies of the player's choice, 1–10 (Skilled: 3). |
 | `spell_cantrips` | integer, optional | Cantrips the feat grants, 1 to 10. |
 | `spell_count` | integer, optional | Leveled spells it grants, 1 to 10. Needs `spell_level`. |
 | `spell_level` | integer, optional | The level of those spells, 1 to 9. |
@@ -224,6 +225,8 @@ A class's or background's starting equipment is written as `starting_equipment` 
 | `spells_always_prepared` | boolean, optional | `true` when its spells are always prepared. |
 | `spell_free_cast` | optional | `long` or `short`: each of its spells can be cast once without a spell slot, regained on that rest. |
 | `text` | string | |
+
+A feat that gives skill or tool proficiencies of the player's choice says how many in `proficiency_choices` (Skilled: 3). Any skill, or any item of type artisan's tools, gaming set, instrument or tool, can be chosen.
 
 A feat that grants spells gives `spell_lists`, `spell_abilities` and `spell_cantrips` or `spell_count` (with `spell_level`). Where a background names the feat with its list chosen, as "Magic Initiate (Cleric)", the list in brackets is the choice.
 

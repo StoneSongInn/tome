@@ -86,7 +86,8 @@ The same Fighter at level 5, with two levels of Rogue (character level 7):
 | `feat_ability` | ability | The ability the origin feat's spells are cast with, when it offers a choice (Magic Initiate: `int`, `wis` or `cha`). |
 | `feat_cantrips`, `feat_spells` | names | The origin feat's cantrips and spells, as many as it grants, from its list at its spell level. |
 | `species_skills` | names | When the species gives skills of your choice (the Human's Skillful): any skill the character doesn't already have. |
-| `species_feat` | name | When the species gives a feat (the Human's Versatile: an Origin feat). A feat that can't be repeated can't also be the background's. Skilled's three proficiencies of your choice are added on the sheet. |
+| `species_feat` | name | When the species gives a feat (the Human's Versatile: an Origin feat). A feat that can't be repeated can't also be the background's. |
+| `feat_proficiencies`, `species_feat_proficiencies` | names | When the origin feat or the species feat gives skill or tool proficiencies of your choice (Skilled: three): any skills or tools the character doesn't already have. |
 | `species_feat_list`, `species_feat_ability`, `species_feat_cantrips`, `species_feat_spells` | | The species feat's spells, the same way as the origin feat's. Magic Initiate taken twice needs a different list each time. |
 | `player`, `alignment`, `deity`, `personality`, `ideals`, `bonds`, `flaws`, `appearance`, `backstory`, `notes` | text | Optional. |
 
