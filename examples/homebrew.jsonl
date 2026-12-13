@@ -1,4 +1,4 @@
-{"kind": "source", "title": "Example homebrew", "version": "1", "license": "MIT, as part of Tome's examples", "url": "https://github.com/ashahide/tome"}
+{"kind": "source", "title": "Example homebrew", "version": "1", "license": "MIT, as part of Tome's examples", "url": "https://github.com/StoneSongInn/tome"}
 {"kind": "skill", "name": "Climbing", "ability": "str", "text": "Scaling walls, trees and cliffs."}
 {"kind": "skill", "name": "Starlore", "ability": "int", "text": "Reading the night sky: directions, seasons and omens."}
 {"kind": "skill", "name": "Quiet Step", "ability": "dex", "text": "Moving without being heard."}

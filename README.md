@@ -11,23 +11,23 @@ A 5E-compatible character sheet that does the bookkeeping for you, in **one HTML
 - **Between sessions:** spell preparation, buying and selling with change, a money log and a session journal.
 - **Safe and portable:** undo, saved versions kept in the file, dark mode and a phone layout.
 
-**Status:** an ongoing personal project, used every week at the table. Screenshots and the full guide are in the **[wiki](https://github.com/ashahide/tome/wiki)**.
+**Status:** an ongoing personal project, used every week at the table. Screenshots and the full guide are in the **[wiki](https://github.com/StoneSongInn/tome/wiki)**.
 
 ## Quick start
 
-1. Download `tome.html` from the [latest release](https://github.com/ashahide/tome/releases/latest), or build it with `node scripts/build.js`.
+1. Download `tome.html` from the [latest release](https://github.com/StoneSongInn/tome/releases/latest), or build it with `node scripts/build.js`.
 2. Open it, choose rules data (to try it, [`tests/data/srd-5.2.1.jsonl`](tests/data/srd-5.2.1.jsonl)), type a name and press **Make a character…**: the wizard takes you through class and level (1 to 20, multiclassing included), origin, scores, feats, skills, equipment and spells.
 3. Press **Save**. That file is your character: open it next time.
 
 Later, **Level up…** on the sheet takes the character a level higher with the same checks.
 
-To make sheets without the browser, for a party of pregenerated characters say, use [`scripts/make-sheet.js`](https://github.com/ashahide/tome/wiki/Making-sheets).
+To make sheets without the browser, for a party of pregenerated characters say, use [`scripts/make-sheet.js`](https://github.com/StoneSongInn/tome/wiki/Making-sheets).
 
-Open sheets other people send you with **Open a sheet file…** in your own Tome, not directly. More in [Getting started](https://github.com/ashahide/tome/wiki/Getting-started) and [Files and history](https://github.com/ashahide/tome/wiki/Files-and-history).
+Open sheets other people send you with **Open a sheet file…** in your own Tome, not directly. More in [Getting started](https://github.com/StoneSongInn/tome/wiki/Getting-started) and [Files and history](https://github.com/StoneSongInn/tome/wiki/Files-and-history).
 
 ## Rules data
 
-Tome reads rules from `.jsonl` or `.json` files in its [data format](docs/data-format.md), and checks every file before using it. Each file names its own license and attribution, which sheets show. See [Rules data](https://github.com/ashahide/tome/wiki/Rules-data).
+Tome reads rules from `.jsonl` or `.json` files in its [data format](docs/data-format.md), and checks every file before using it. Each file names its own license and attribution, which sheets show. See [Rules data](https://github.com/StoneSongInn/tome/wiki/Rules-data).
 
 ## Development
 
@@ -37,7 +37,7 @@ make test     # unit tests, then browser tests (needs uv and Chromium)
 make lint
 ```
 
-See [Development](https://github.com/ashahide/tome/wiki/Development) for the layout and tests, and [CONTRIBUTING.md](CONTRIBUTING.md) for branches and checks.
+See [Development](https://github.com/StoneSongInn/tome/wiki/Development) for the layout and tests, and [CONTRIBUTING.md](CONTRIBUTING.md) for branches and checks.
 
 ## License
 
