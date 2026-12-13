@@ -154,6 +154,31 @@ Character creation and levelling up apply them at the feature's level, and the s
 
 The same feature name can appear at several levels. A class's subclass feature ("Paladin Subclass" at level 3) is an ordinary `class_feature`.
 
+#### Limited uses
+
+A `class_feature` or a `feat` with uses that run out and come back on a rest (Rage, Channel Divinity, Boon of Fate) says how many with exactly one of these:
+
+| Field | Type | |
+|---|---|---|
+| `uses` | object | Uses by level: `{"1": 2, "3": 3}` is 2 from level 1 and 3 from level 3. The class's level for a class feature; the character's level for a feat. |
+| `uses_ability` | ability | As many as this ability's modifier, at least 1 (Bardic Inspiration: `cha`). |
+| `uses_proficiency` | boolean | As many as the proficiency bonus. |
+| `uses_per_level` | integer | So many for each level of the class, 1–20 (Focus Points: 1; Lay on Hands' pool: 5). |
+
+And with them:
+
+| Field | Type | |
+|---|---|---|
+| `uses_reset` | required with uses | When they come back: `long` (a long rest), `short` (a short or long rest), or `short-one` (one on a short rest, all on a long rest). |
+| `uses_short_from` | integer, optional | The class level from which they come back on a short rest too (Bardic Inspiration: 5, for Font of Inspiration). |
+| `uses_name` | string, optional | What the uses are called, when it isn't the feature's name ("Focus Points" for Monk's Focus). |
+
+When a feature appears at several levels (Action Surge at 2 and 17), give the uses on its first record, with every step. The sheet's Resources page reads them; for a feature without them it falls back to its own SRD table. Species traits (Breath Weapon) have no records of their own, so the sheet still knows the SRD's.
+
+```json
+{"kind":"class_feature","name":"Rage","class":"Barbarian","level":1,"uses":{"1":2,"3":3,"6":4,"12":5,"17":6},"uses_reset":"short-one"}
+```
+
 ### `species` and `species_variant`
 
 | `species` field | Type | |

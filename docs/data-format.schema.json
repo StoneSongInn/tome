@@ -942,6 +942,99 @@
             }
           ]
         },
+        "uses": {
+          "anyOf": [
+            {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^([1-9]|1[0-9]|20)$"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_ability": {
+          "anyOf": [
+            {
+              "enum": [
+                "str",
+                "dex",
+                "con",
+                "int",
+                "wis",
+                "cha"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_proficiency": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_per_level": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_reset": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "long",
+                "short",
+                "short-one"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_short_from": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "text": {
           "anyOf": [
             {
@@ -968,6 +1061,24 @@
         ],
         "speed_unless": [
           "speed_bonus"
+        ],
+        "uses": [
+          "uses_reset"
+        ],
+        "uses_ability": [
+          "uses_reset"
+        ],
+        "uses_proficiency": [
+          "uses_reset"
+        ],
+        "uses_per_level": [
+          "uses_reset"
+        ],
+        "uses_name": [
+          "uses_reset"
+        ],
+        "uses_short_from": [
+          "uses_reset"
         ]
       }
     },
@@ -1373,6 +1484,99 @@
             }
           ]
         },
+        "uses": {
+          "anyOf": [
+            {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^([1-9]|1[0-9]|20)$"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_ability": {
+          "anyOf": [
+            {
+              "enum": [
+                "str",
+                "dex",
+                "con",
+                "int",
+                "wis",
+                "cha"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_proficiency": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_per_level": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_reset": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "long",
+                "short",
+                "short-one"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_short_from": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "text": {
           "anyOf": [
             {
@@ -1405,6 +1609,24 @@
         "spell_free_cast": [
           "spell_lists",
           "spell_abilities"
+        ],
+        "uses": [
+          "uses_reset"
+        ],
+        "uses_ability": [
+          "uses_reset"
+        ],
+        "uses_proficiency": [
+          "uses_reset"
+        ],
+        "uses_per_level": [
+          "uses_reset"
+        ],
+        "uses_name": [
+          "uses_reset"
+        ],
+        "uses_short_from": [
+          "uses_reset"
         ]
       }
     },

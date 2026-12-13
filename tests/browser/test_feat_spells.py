@@ -21,6 +21,7 @@ def sage_fighter():
       // As if the feat's spells weren't chosen yet: these tests choose them on the sheet.
       c.spells = c.spells.filter(s => s.class !== 'Magic Initiate (Wizard)');
       delete c.features[0].spell_ability;
+      c.resources = c.resources.filter(r => !r.name.startsWith('Free '));
       process.stdout.write(JSON.stringify(c));
     """
     return json.loads(subprocess.run(["node", "-e", script], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
