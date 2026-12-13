@@ -156,3 +156,16 @@ def test_a_made_barbarian_20_has_no_score_warning(page, blank, rules_data, tmp_p
     # Above the feature's maximum (without the level 19 Epic Boon, which allows 30), the warning names it.
     page.evaluate("state.features = state.features.filter((f) => refFeats.get(f.name.toLowerCase())?.category !== 'Epic Boon'); state.str = 26")
     assert any(c[1] == "Strength 26 is above 25" and "Primal Champion" in c[2] for c in page.evaluate("originChecks()"))
+
+
+def test_made_and_levelled_characters_track_their_uses(page, blank, rules_data, tmp_path, made):
+    """Creation sets up the uses from features, and levelling up keeps them right (a Human has no species uses)."""
+    open_char(page, blank, rules_data, tmp_path, made["fighter1"])
+    assert page.evaluate("useChecks().filter((c) => c.status !== 'ok').map((c) => c.name)") == []
+    page.click("#btn-level-up")
+    page.wait_for_selector("#levelup-dialog[open]")
+    assert "New use: Action Surge (1, back on a short rest)" in text(page, "#levelup-dialog .lu-changes")
+    page.click("#lu-apply")
+    page.wait_for_selector("#levelup-dialog", state="hidden")
+    assert page.evaluate("useChecks().filter((c) => c.status !== 'ok').map((c) => c.name)") == []
+    assert page.evaluate("state.resources.map((r) => r.name)") == ["Second Wind", "Action Surge"]
