@@ -101,6 +101,9 @@ const Rules = (() => {
       // Skills of the player's choice, and a feat of a category (the Human's Skillful and Versatile).
       between(opt("skill_count", T.int), 1, 18), oneOf(opt("feat_category", T.string), ...FEAT_CATEGORY), opt("text", T.string)],
     species_variant: [req("species", T.string), opt("text", T.string)],
+    // A species trait with limited uses (Breath Weapon, Large Form): from a
+    // character level, with uses counted by character level.
+    species_trait: [req("species", T.string), between(opt("level", T.int), 1, 20), ...usesFields(), opt("text", T.string)],
     background: [opt("ability_scores", T.abilities), opt("feat", T.string), opt("skills", T.strings), opt("tools", T.strings),
       opt("languages", T.strings),
       opt("text", T.string)],
@@ -453,7 +456,8 @@ const Rules = (() => {
     }
     if (kind === "starting_equipment") checkEquipment(r);
     if (kind === "feat") checkFeatSpells(r);
-    if ((kind === "feat" || kind === "class_feature") && USES.some((k) => k in r.fields)) {
+    if (kind === "species_trait" && !USES.some((k) => k in r.fields)) fail(`species_trait ${quote(r.name)}: give its uses (${USES_COUNT.join(", ")}, and uses_reset)`);
+    if (["feat", "class_feature", "species_trait"].includes(kind) && USES.some((k) => k in r.fields)) {
       const counts = USES_COUNT.filter((k) => k in r.fields && r.fields[k] !== false);
       if (counts.length !== 1) fail(`${kind} ${quote(r.name)}: give one of ${USES_COUNT.join(", ")} to say how many uses${counts.length ? ` (it has ${counts.join(" and ")})` : ""}`);
       if (!("uses_reset" in r.fields)) fail(`${kind} ${quote(r.name)}: uses_reset says when the uses come back: ${USES_RESET.join(", ")}`);
@@ -547,6 +551,7 @@ const Rules = (() => {
       case "subclass": return norm(f.class) + "/" + norm(f.short_name || r.name);
       case "class_feature": return `${norm(f.class)}/${norm(f.subclass)}/${norm(r.name)}/${f.level}`;
       case "species_variant": return norm(f.species) + "/" + norm(r.name);
+      case "species_trait": return norm(f.species) + "/" + norm(r.name);
       case "optional_feature": return norm(f.feature_type) + "/" + norm(r.name);
       case "class_level": return norm(f.class) + "/" + f.level;
       case "starting_equipment": {
@@ -603,6 +608,16 @@ const Rules = (() => {
           else if (f.subclass && !subclasses.has(norm(f.class) + "/" + norm(f.subclass))) missing(r, "subclass", f.subclass);
           break;
         case "species_variant": if (!has("species", f.species)) missing(r, "species", f.species); break;
+        case "species_trait": {
+          if (!has("species", f.species)) { missing(r, "species", f.species); break; }
+          // The trait is one of the species' own: its text (or a lineage's) names it.
+          const texts = all.filter((x) => (x.kind === "species" && norm(x.name) === norm(f.species)) || (x.kind === "species_variant" && norm(x.fields.species) === norm(f.species)))
+            .map((x) => String(x.fields.text || "").toLowerCase());
+          if (texts.some(Boolean) && !texts.some((t) => t.includes(r.name.toLowerCase()))) {
+            problems.push(`${where(r)}: species_trait ${quote(r.name)}: ${f.species}'s text doesn't name a trait ${quote(r.name)}`);
+          }
+          break;
+        }
         case "spell": for (const c of f.classes || []) if (!has("class", c)) missing(r, "class", c); break;
         case "item": if (f.mastery && !has("weapon_mastery", f.mastery)) missing(r, "weapon mastery", f.mastery); break;
         case "background":
@@ -711,6 +726,7 @@ const Rules = (() => {
     languages: ["name", "type", "typical_speakers", "script", "source"],
     species: ["name", "size", "speed", "darkvision", "creature_type", "languages", "skill_count", "feat_category", "text", "source"],
     species_variants: ["species", "name", "text", "source"],
+    species_traits: ["species", "name", "level", ...USES, "text", "source"],
     backgrounds: ["name", "abilities", "feat", "feat_ref", "skills", "tools", "languages", "text", "source"],
     feats: ["name", "category", "repeatable", "prerequisite", "ability_text", "spell_cantrips", "spell_count", "spell_level", "spell_lists",
       "spell_abilities", "spells_always_prepared", "spell_free_cast", ...USES, "proficiency_choices", "text", "source"],
@@ -727,7 +743,7 @@ const Rules = (() => {
     weapon_masteries: ["name", "text", "source"],
   };
   const TABLE = {
-    skill: "skills", condition: "conditions", language: "languages", species: "species", species_variant: "species_variants",
+    skill: "skills", condition: "conditions", language: "languages", species: "species", species_variant: "species_variants", species_trait: "species_traits",
     background: "backgrounds", feat: "feats", optional_feature: "optional_features", class: "classes", subclass: "subclasses",
     class_feature: "class_features", spell: "spells", item: "items", weapon_mastery: "weapon_masteries",
   };
@@ -763,6 +779,7 @@ const Rules = (() => {
           languages: list("languages"), skill_count: f.skill_count ?? 0, feat_category: s("feat_category") });
         break;
       case "species_variant": out.species = f.species; break;
+      case "species_trait": Object.assign(out, { species: f.species, level: f.level ?? 1, ...usesOf(f) }); break;
       case "background":
         Object.assign(out, { abilities: list("ability_scores"), feat: s("feat"), feat_ref: featRef(f.feat || "", feats) || null,
           skills: list("skills"), tools: list("tools"), languages: list("languages") });
@@ -927,6 +944,8 @@ const Rules = (() => {
       species: sorted("species", "name").map((s) => ({
         ...pick(s, "name", "size", "speed", "darkvision", "languages", "skill_count", "feat_category"),
         variants: sorted("species_variants", "name").filter((v) => v.species === s.name).map((v) => v.name),
+        // Its traits with limited uses, by the level they start at.
+        traits: sorted("species_traits", "level", "name").filter((t) => t.species === s.name).map((t) => pick(t, "name", "level", ...USES)),
       })),
       classes: sorted("classes", "name").map((c) => ({
         ...pick(c, "name", "hit_die", "saves", "spellcasting_ability", "caster_progression", "subclass_title", "armor",

@@ -306,6 +306,23 @@ test("limited uses: how many and when they come back", () => {
   assert.match(feat({ uses: { 1: 2 }, uses_reset: "dawn" }), /"dawn" is not one of long, short, short-one/);
 });
 
+test("species traits with limited uses", () => {
+  const srd = Rules.build(Rules.load([file("tests/data/srd-5.2.1.jsonl")]));
+  const traits = (s) => srd.ref.species.find((x) => x.name === s).traits;
+  assert.deepEqual(traits("Goliath").map((t) => [t.name, t.level, t.uses_proficiency, t.uses, t.uses_reset]),
+    [["Giant Ancestry", 1, true, null, "long"], ["Large Form", 5, false, { 5: 1 }, "long"]]);
+  assert.deepEqual(traits("Orc").map((t) => [t.name, t.uses_reset]), [["Adrenaline Rush", "short"], ["Relentless Endurance", "long"]]);
+  assert.deepEqual(traits("Human"), []);
+  assert.equal(srd.ref.species.flatMap((s) => s.traits).length, 7);
+  const sp = '{"kind":"species","name":"Hexer","text":"Hex Sight. You see through illusions."}\n';
+  const trait = (o) => problemsOf(sp + JSON.stringify({ kind: "species_trait", name: "Hex Sight", species: "Hexer", ...o }));
+  assert.equal(trait({ uses_proficiency: true, uses_reset: "long" }), "");
+  assert.match(trait({ species: "Lampwarden", uses_proficiency: true, uses_reset: "long" }), /refers to species "Lampwarden", which isn't defined/);
+  assert.match(trait({ name: "Hex Breath", uses_proficiency: true, uses_reset: "long" }), /Hexer's text doesn't name a trait "Hex Breath"/);
+  assert.match(trait({ uses_proficiency: true }), /uses_reset says when the uses come back/);
+  assert.match(trait({}), /species_trait "Hex Sight": give its uses/);
+});
+
 test("unarmored_no_shield goes with unarmored_ac", () => {
   const f = '{"kind":"class","name":"Brawler","hit_die":10}\n';
   assert.match(problemsOf(f + '{"kind":"class_feature","name":"Guard","class":"Brawler","level":1,"unarmored_no_shield":true}'), /unarmored_no_shield needs unarmored_ac/);

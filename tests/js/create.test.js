@@ -573,3 +573,19 @@ test("choices that can't be rebuilt say why", () => {
   assert.match(Create.rebuild({ ...c, build: { ...c.build, levels: [{ class: "Fighter" }, { class: "Fighter", subclass: "Nothing" }] } }, srd).problems.join("\n"),
     /^level 3: subclass: "Nothing" isn't a Fighter subclass/m);
 });
+
+test("species traits' limited uses: made, and as the character levels", () => {
+  const { species_skills: _s, species_feat: _f, species_feat_proficiencies: _p, ...fighter } = FIGHTER;
+  const uses = (c) => Object.fromEntries(c.resources.map((r) => [r.name, [r.max, r.reset]]));
+  const goliath = Create.character({ ...fighter, species: "Goliath", lineage: "Fire Giant Ancestry" }, srd);
+  assert.deepEqual(uses(goliath)["Giant Ancestry"], [2, "long"]);
+  assert.equal(uses(goliath)["Large Form"], undefined); // from character level 5
+  const g5 = climb(goliath, "Fighter", 5);
+  assert.deepEqual([uses(g5)["Giant Ancestry"], uses(g5)["Large Form"]], [[3, "long"], [1, "long"]]);
+  const up = Create.levelUp(climb(goliath, "Fighter", 4), { class: "Fighter" }, srd);
+  assert.match(up.changes.join("\n"), /Giant Ancestry: 2 → 3\nNew use: Large Form \(1, back on a long rest\)/);
+  assert.deepEqual(uses(Create.character({ ...fighter, species: "Orc" }, srd)), {
+    "Second Wind": [2, "short-one"], "Adrenaline Rush": [2, "short"], "Relentless Endurance": [1, "long"] });
+  assert.deepEqual(uses(Create.character({ ...fighter, species: "Dragonborn", lineage: "Red" }, srd))["Breath Weapon"], [2, "long"]);
+  assert.deepEqual(differences(g5), []); // and the rebuild agrees
+});

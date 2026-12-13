@@ -19,6 +19,7 @@
           "class_feature",
           "species",
           "species_variant",
+          "species_trait",
           "background",
           "feat",
           "optional_feature",
@@ -115,6 +116,18 @@
         },
         "then": {
           "$ref": "#/$defs/species_variant"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "kind": {
+              "const": "species_trait"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/$defs/species_trait"
         }
       },
       {
@@ -1232,6 +1245,143 @@
         },
         "species": {
           "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "species_trait": {
+      "description": "A species_trait record: see https://github.com/ashahide/tome/blob/main/docs/data-format.md",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "name",
+        "species"
+      ],
+      "properties": {
+        "kind": {
+          "const": "species_trait"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "species": {
+          "type": "string"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses": {
+          "anyOf": [
+            {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^([1-9]|1[0-9]|20)$"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_ability": {
+          "anyOf": [
+            {
+              "enum": [
+                "str",
+                "dex",
+                "con",
+                "int",
+                "wis",
+                "cha"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_proficiency": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_per_level": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_reset": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "long",
+                "short",
+                "short-one"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses_short_from": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "text": {
           "anyOf": [
