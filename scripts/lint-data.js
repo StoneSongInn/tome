@@ -229,6 +229,10 @@ function schema() {
       $defs[kind].dependentRequired = Object.fromEntries(Rules.spec.FEAT_SPELLS.filter((k) => k !== "spell_lists" && k !== "spell_abilities")
         .map((k) => [k, ["spell_lists", "spell_abilities", ...(k === "spell_count" ? ["spell_level"] : [])]]));
     }
+    if (kind === "feat" || kind === "class_feature") { // limited uses say when they come back
+      const d = ($defs[kind].dependentRequired ||= {});
+      for (const k of Rules.spec.USES.filter((x) => x !== "uses_reset")) d[k] = ["uses_reset"];
+    }
   }
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",

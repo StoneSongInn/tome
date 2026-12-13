@@ -85,3 +85,11 @@ test("the lint reports a pact caster with slots at two levels", () => {
     + '{"kind":"class_level","class":"Hexer","level":1,"slots_1":1}\n{"kind":"class_level","class":"Hexer","level":5,"slots_3":2}\n';
   assert.match(Lint.problems([{ name: "b.jsonl", data: bytes(text) }]).join("\n"), /b\.jsonl:4: Hexer is a pact caster.*at level 5 it has slots of levels 1 and 3/);
 });
+
+test("the schema makes limited uses say when they come back", () => {
+  for (const kind of ["feat", "class_feature"]) {
+    const d = Lint.schema().$defs[kind];
+    assert.deepEqual(d.dependentRequired.uses, ["uses_reset"], kind);
+    assert.deepEqual(d.properties.uses_reset.anyOf[0].enum, ["long", "short", "short-one"], kind);
+  }
+});

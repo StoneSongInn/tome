@@ -233,8 +233,7 @@ test("feats that grant spells", () => {
     spells_always_prepared: true, spell_free_cast: "long" };
   const ref = Rules.build(load(owner, feat(full), '{"kind":"feat","name":"Alert","category":"origin"}')).ref;
   const spark = ref.feats.find((f) => f.name === "Spark");
-  assert.deepEqual({ ...spark, name: undefined, category: undefined, repeatable: undefined, prerequisite: undefined, ability_text: undefined },
-    { name: undefined, category: undefined, repeatable: undefined, prerequisite: undefined, ability_text: undefined, ...full });
+  assert.deepEqual(Object.fromEntries(Rules.spec.FEAT_SPELLS.map((k) => [k, spark[k]])), full);
   assert.equal(ref.feats.find((f) => f.name === "Alert").spell_count, 0);
   const bad = (o) => problemsOf(owner, feat(o));
   assert.match(bad({ spell_lists: ["Mage"], spell_abilities: ["int"] }), /needs spell_cantrips or spell_count/);
@@ -288,4 +287,21 @@ test("pact slots come from the class's rows, all of one level", () => {
   assert.match(problemsOf(f + '{"kind":"class_level","class":"Hexer","level":1,"slots_1":1}\n{"kind":"class_level","class":"Hexer","level":3,"slots_2":2}'),
     /t\.jsonl line 4: Hexer is a pact caster, whose slots are all one level, but at level 3 it has slots of levels 1 and 2 \(slots carry on from earlier rows: set slots_1 to 0\)/);
   assert.equal(problemsOf(f + '{"kind":"class_level","class":"Hexer","level":1,"slots_1":1}\n{"kind":"class_level","class":"Hexer","level":3,"slots_1":0,"slots_2":2}'), "");
+});
+
+test("limited uses: how many and when they come back", () => {
+  const srd = Rules.build(Rules.load([file("tests/data/srd-5.2.1.jsonl")]));
+  const feature = (cls, name) => srd.offline.class_features.find((f) => f.class === cls && f.name === name && f.uses_reset);
+  assert.deepEqual([feature("Barbarian", "Rage").uses, feature("Barbarian", "Rage").uses_reset], [{ 1: 2, 3: 3, 6: 4, 12: 5, 17: 6 }, "short-one"]);
+  assert.deepEqual(["uses_ability", "uses_reset", "uses_short_from"].map((k) => feature("Bard", "Bardic Inspiration")[k]), ["cha", "long", 5]);
+  assert.deepEqual(["uses_per_level", "uses_name", "uses_reset"].map((k) => feature("Monk", "Monk's Focus")[k]), [1, "Focus Points", "short"]);
+  assert.equal(srd.offline.class_features.filter((f) => f.uses_reset).length, 23);
+  assert.deepEqual([srd.ref.feats.find((f) => f.name === "Boon of Fate").uses, srd.ref.feats.find((f) => f.name === "Boon of Fate").uses_reset], [{ 1: 1 }, "short"]);
+  const f = '{"kind":"class","name":"Brawler","hit_die":10}\n';
+  const feat = (o) => problemsOf(f + JSON.stringify({ kind: "class_feature", name: "Grit", class: "Brawler", level: 1, ...o }));
+  assert.equal(feat({ uses_proficiency: true, uses_reset: "long" }), "");
+  assert.match(feat({ uses_reset: "long" }), /Grit": give one of uses, uses_ability, uses_proficiency, uses_per_level to say how many uses/);
+  assert.match(feat({ uses: { 1: 2 }, uses_ability: "con", uses_reset: "long" }), /\(it has uses and uses_ability\)/);
+  assert.match(feat({ uses: { 1: 2 } }), /uses_reset says when the uses come back: long, short, short-one/);
+  assert.match(feat({ uses: { 1: 2 }, uses_reset: "dawn" }), /"dawn" is not one of long, short, short-one/);
 });
