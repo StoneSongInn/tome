@@ -101,6 +101,15 @@ def test_make_a_fighter_step_by_step(wizard, page):
     assert page_data(saved["text"], "history-data")["versions"][-1]["label"] == "Created"
     assert page.evaluate("computeAC().ac") == 16
     assert "Fighter 1" in text(page, "#class-line")
+    # The sheet keeps the choices, and level up adds its own.
+    assert char["build"]["choices"]["class"] == "Fighter" and char["build"]["choices"]["feats"] == ["Great Weapon Fighting"]
+    assert "name" not in char["build"]["choices"] and char["build"]["levels"] == []
+    page.click("#btn-level-up")
+    page.click("#lu-apply")
+    page.click("#btn-save")
+    settled(page)
+    char = page_data(page.evaluate("window.__saves")[-1]["text"], "character-data")
+    assert char["classes"][0]["level"] == 2 and char["build"]["levels"] == [{"class": "Fighter"}]
 
 
 def test_make_a_caster_with_rolled_scores_and_spells(wizard, page):

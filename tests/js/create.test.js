@@ -479,3 +479,18 @@ test("a feat at level up that gives proficiencies of your choice", () => {
   assert.match(Create.levelUp(Create.character(FIGHTER, built), { class: "Fighter", proficiencies: ["Arcana"] }, built).problems.join("\n"),
     /proficiencies: only with a feat that gives proficiencies of your choice/);
 });
+
+// ---------------------------------------------------------------- the choices kept
+test("a character keeps the choices it was made and levelled with", () => {
+  const c = Create.character({ ...FIGHTER, backstory: "Walked the roads.", notes: "  " }, srd);
+  const { name: _name, ...mechanical } = FIGHTER;
+  assert.deepEqual(c.build, { choices: mechanical, levels: [] }); // no name or free text
+  const two = up(c, { class: "fighter", hp_method: "rolled", hp_roll: 7 }).character;
+  assert.deepEqual(two.build.levels, [{ class: "Fighter", hp_method: "rolled", hp_roll: 7 }]);
+  const three = up(two, { class: "Fighter", subclass: "Champion" }).character;
+  assert.deepEqual(three.build.levels.map((l) => l.subclass ?? null), [null, "Champion"]);
+  assert.equal(two.build.levels.length, 1); // the character given is unchanged
+  // A sheet without its creation choices can't be rebuilt: level up doesn't start a record.
+  const { build: _build, ...byHand } = c;
+  assert.equal(up(byHand, { class: "Fighter" }).character.build, undefined);
+});

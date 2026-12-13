@@ -102,6 +102,7 @@ The same Fighter at level 5, with two levels of Rogue (character level 7):
 - **Limited uses:** the Resources page starts with the uses the class features and feats give, full: Second Wind, Rage, Bardic Inspiration, a feat's free cast and the like. A species trait's uses (Breath Weapon) are offered on the Resources page, to add with one click.
 - **Equipment:** the items and gold of the options chosen. Armor and a shield the class is trained in are worn (one suit of armor), and weapons are equipped, ready on the Combat page.
 - **Spells:** each class's cantrips and prepared spells; and the origin feat's, with the feat as their source and its spell always prepared when the feat says so. On the sheet the feat gets its own block with its ability, save DC and attack: see [Spells](Spells.md#spells-from-feats).
+- **The choices themselves:** kept in the sheet file (as `build`), without the name and the other free text, so the character can be made again from them. [Level up](Levelling-up.md) adds each level's choices. A sheet filled in by hand has none.
 
 To take the character higher later, use **Level up…** on the sheet: see [Levelling up](Levelling-up.md).
 
