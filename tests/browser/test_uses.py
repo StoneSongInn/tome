@@ -75,3 +75,33 @@ def test_without_uses_in_the_data_the_table_is_used(page, blank, tmp_path, chara
     assert wind["max"] == 3 and "built into the sheet" in wind["basis"]
     surge = next(u for u in page.evaluate("expectedUses()") if u["name"] == "Action Surge")
     assert surge["basis"].startswith("From the rules data")
+
+
+def test_species_traits_uses_come_from_the_data(page, blank, rules_data, tmp_path, character):
+    goliath = {**character, "species": "Goliath", "lineage": "Fire Giant Ancestry", "classes": [{"class": "Paladin", "subclass": "", "level": 5}], "resources": []}
+    open_char(page, blank, rules_data, tmp_path, goliath)
+    uses = {u["name"]: u for u in page.evaluate("expectedUses()")}
+    assert [uses["Giant Ancestry"]["max"], uses["Giant Ancestry"]["reset"], uses["Giant Ancestry"]["from"]] == [3, "long", "Goliath"]
+    assert [uses["Large Form"]["max"], uses["Large Form"]["reset"]] == [1, "long"]
+    page.goto(page.url.split("#")[0] + "#resources")
+    assert "From the rules data: your proficiency bonus." in tip(page, "#use-checks .use-check:has-text('Giant Ancestry') .uc-rule")
+    # Below character level 5, no Large Form.
+    page.evaluate("state.classes[0].level = 4")
+    assert "Large Form" not in [u["name"] for u in page.evaluate("expectedUses()")]
+
+
+def test_a_homebrew_species_trait_and_the_table_fallback(page, blank, tmp_path, character):
+    brew = HOMEBREW + [
+        '{"kind": "species", "name": "Hexer", "size": "medium", "speed": 30, "text": "Hex Sight. You see through illusions."}',
+        '{"kind": "species_trait", "name": "Hex Sight", "species": "Hexer", "uses_ability": "wis", "uses_reset": "short"}',
+    ]
+    rules = load("\n".join(brew) + "\n")
+    open_char(page, blank, rules, tmp_path, {**character, "species": "Hexer", "lineage": "", "wis": 16, "resources": []})
+    hex_sight = next(u for u in page.evaluate("expectedUses()") if u["name"] == "Hex Sight")
+    assert [hex_sight["max"], hex_sight["reset"], hex_sight["from"]] == [3, "short", "Hexer"]
+    # A Dragonborn in data without species_trait records: the sheet's table.
+    dragon = {**character, "species": "Dragonborn", "lineage": "Red", "resources": []}
+    open_char(page, blank, {**rules, "records": [r for r in rules["records"] if r["kind"] != "species_trait"]}, tmp_path, dragon)
+    page.wait_for_function("allFeatures().some((f) => f.name === 'Breath Weapon')")
+    breath = next(u for u in page.evaluate("expectedUses()") if u["name"] == "Breath Weapon")
+    assert "built into the sheet" in breath["basis"]
