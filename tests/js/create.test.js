@@ -362,3 +362,21 @@ test("Magic Initiate as the Human's feat: its own list, ability and spells", () 
   assert.deepEqual(c.spells.filter((s) => s.class === "Magic Initiate (Wizard)").map((s) => [s.name, s.always_prepared]), [["Fire Bolt", false], ["Light", false], ["Shield", true]]);
   assert.match(Create.problems({ ...FIGHTER, species_feat_ability: "int" }, srd).join("\n"), /species_feat_ability: Skilled grants no spells; leave species_feat_ability out/);
 });
+
+// ---------------------------------------------------------------- class features that raise scores
+test("Primal Champion and Body and Mind raise two scores by 4, to at most 25", () => {
+  for (const [cls, a, b] of [["Barbarian", "str", "con"], ["Monk", "dex", "wis"]]) {
+    const at19 = Create.character(Create.example(cls, srd, 19), srd);
+    const at20 = Create.character(Create.example(cls, srd, 20), srd);
+    for (const k of [a, b]) assert.equal(at20[k], Math.min(25, at19[k] + 4), `${cls} ${k}`);
+    const up = Create.levelUp(at19, { class: cls }, srd);
+    assert.deepEqual(up.problems, []);
+    assert.deepEqual([up.character[a], up.character[b]], [at20[a], at20[b]], cls);
+    assert.ok(up.changes.some((c) => c.startsWith(cls === "Barbarian" ? "Primal Champion: STR" : "Body and Mind: DEX")), up.changes.join("; "));
+    assert.equal(up.character.max_hp, at20.max_hp, `${cls} hit points`);
+  }
+  // Never past the maximum, and a score already there stays.
+  const at19 = Create.character(Create.example("Barbarian", srd, 19), srd);
+  const up = Create.levelUp({ ...at19, str: 23, con: 25 }, { class: "Barbarian" }, srd).character;
+  assert.deepEqual([up.str, up.con], [25, 25]);
+});

@@ -80,7 +80,9 @@ const Rules = (() => {
       between(opt("weapon_masteries", T.int), 0, 99), oneOf(opt("feat", T.string), ...FEAT_CATEGORY)],
     subclass: [req("class", T.string), opt("short_name", T.string), oneOf(opt("caster_progression", T.string), ...CASTER),
       opt("spellcasting_ability", T.ability), opt("text", T.string)],
-    class_feature: [req("class", T.string), opt("subclass", T.string), between(req("level", T.int), 1, 20), opt("text", T.string)],
+    class_feature: [req("class", T.string), opt("subclass", T.string), between(req("level", T.int), 1, 20),
+      // Scores the feature raises, by how much, and up to what (Primal Champion: Str and Con by 4, to 25).
+      opt("raises", T.abilities), between(opt("raise_by", T.int), 1, 10), between(opt("raise_max", T.int), 1, 30), opt("text", T.string)],
     species: [oneOf(opt("size", T.string), ...sortedKeys(SIZES)), opt("speed", T.int), opt("darkvision", T.int),
       opt("creature_type", T.string), opt("languages", T.strings),
       // Skills of the player's choice, and a feat of a category (the Human's Skillful and Versatile).
@@ -436,6 +438,9 @@ const Rules = (() => {
     }
     if (kind === "starting_equipment") checkEquipment(r);
     if (kind === "feat") checkFeatSpells(r);
+    if (kind === "class_feature" && ["raises", "raise_by", "raise_max"].some((k) => k in r.fields) && !["raises", "raise_by", "raise_max"].every((k) => k in r.fields)) {
+      fail(`class_feature ${quote(r.name)}: raises, raise_by and raise_max go together: the scores, by how much, and the most they can be`);
+    }
     return r;
   }
 
@@ -680,7 +685,7 @@ const Rules = (() => {
       "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants", "primary_abilities",
       "primary_either", "multiclass_armor", "multiclass_weapons", "multiclass_tools", "multiclass_skill_count", "text", "source"],
     subclasses: ["class", "name", "short_name", "caster_progression", "spellcasting_ability", "text", "source"],
-    class_features: ["class", "subclass", "name", "level", "text", "source"],
+    class_features: ["class", "subclass", "name", "level", "raises", "raise_by", "raise_max", "text", "source"],
     spells: ["name", "level", "school", "casting_time", "range", "components", "duration", "concentration", "ritual", "classes",
       "text", "attack", "saves", "damage_types", "conditions", "heals", "scaling", "source"],
     items: ["name", "type", "type_name", "weight", "value_cp", "weapon_category", "damage", "damage_versatile", "damage_type",
@@ -749,7 +754,9 @@ const Rules = (() => {
         Object.assign(out, { class: f.class, short_name: f.short_name || r.name,
           caster_progression: code(SUBCLASS_CASTER, "caster_progression"), spellcasting_ability: s("spellcasting_ability") });
         break;
-      case "class_feature": Object.assign(out, { class: f.class, subclass: s("subclass"), level: f.level }); break;
+      case "class_feature":
+        Object.assign(out, { class: f.class, subclass: s("subclass"), level: f.level, raises: list("raises"), raise_by: f.raise_by ?? 0, raise_max: f.raise_max ?? 0 });
+        break;
       case "spell":
         Object.assign(out, {
           level: f.level, school: s("school"), casting_time: s("casting_time"), range: s("range"), components: s("components"),
@@ -918,7 +925,7 @@ const Rules = (() => {
     for (const v of sorted("species_variants", "name")) put(`species_variants/${v.name}?${new URLSearchParams({ species: v.species })}`, v);
     for (const s of tables.subclasses) put(`subclasses/${s.short_name}?${new URLSearchParams({ class: s.class })}`, s, true);
     const classFeatures = sorted("class_features", "class", "level", ["subclass", true], "name")
-      .map((r) => pick(r, "class", "subclass", "name", "level", "text"));
+      .map((r) => pick(r, "class", "subclass", "name", "level", "raises", "raise_by", "raise_max", "text"));
     const sources = [...(data?.sources || [])].sort(orderBy("title"));
     return { ref, offline: { class_features: classFeatures, refs }, sources };
   }

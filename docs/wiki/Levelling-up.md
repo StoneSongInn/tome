@@ -22,7 +22,7 @@ Anything still to choose is listed under the choices, and **Level up** stays dis
 
 - **Class:** the class level goes up, or the new class is added at level 1 with its subclass if chosen. Its features appear on the Features page.
 - **Hit points:** maximum and current HP go up by the same amount. When a feat raises the Constitution modifier, every earlier level gains a hit point for each point of modifier, as the rules give.
-- **Scores:** raised by the feat's increases. Score origins (Abilities page) shows them as other changes.
+- **Scores:** raised by the feat's increases, and by a class feature that raises scores when the level reaches it (Primal Champion at Barbarian 20: Strength and Constitution +4, to at most 25). Score origins (Abilities page) shows them as other changes, and accepts the feature's maximum.
 - **Feats:** added on the Features page. Ability Score Improvement shows only in the scores.
 - **Training:** a new class adds its multiclass armor, weapons and tools (for example, a Rogue adds Light armor and Thieves' Tools), and the skill chosen.
 - **Spells:** the new cantrips, and the new spells, prepared.

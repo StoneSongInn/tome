@@ -139,6 +139,11 @@ let dirty = false;
 let saving = false;
 let classFeatures = [];   // this character's class and subclass features
 
+// Class features the character has reached that raise scores (Primal Champion).
+function scoreFeatures() {
+  return classFeatures.filter((f) => f.raises?.length && state.classes.some((c) => c.class === f.class && (Number(c.level) || 0) >= f.level));
+}
+
 // ---------------------------------------------------------------- helpers
 
 function h(tag, props = {}, ...children) {
@@ -372,10 +377,11 @@ function abilityCalc(a) {
     rows: [
       ...(originsTracked() ? [["Base score", origin(a).base],
         [`Background${state.background ? ` (${state.background})` : ""}`, signed(origin(a).background)],
-        ...(otherIncrease(a) ? [["Other (feats, ASIs)", signed(otherIncrease(a))]] : [])] : []),
+        ...(otherIncrease(a) ? [[scoreFeatures().some((f) => f.raises.includes(a)) ? "Other (feats, ASIs, class features)" : "Other (feats, ASIs)", signed(otherIncrease(a))]] : [])] : []),
       ["Score", score], [`(${score} − 10) ÷ 2`, String((score - 10) / 2).replace("-", "−")]],
     total: signed(mod(score)),
-    notes: ["Used for checks, saving throws and attacks with this ability.", originsTracked() ? null : "Track base scores on this page to see where the score comes from."],
+    notes: ["Used for checks, saving throws and attacks with this ability.", originsTracked() ? null : "Track base scores on this page to see where the score comes from.",
+      ...scoreFeatures().filter((f) => f.raises.includes(a)).map((f) => `${f.name} (${f.class} ${f.level}) raises it by ${f.raise_by}, to at most ${f.raise_max}.`)],
   };
 }
 
@@ -1411,13 +1417,16 @@ function originChecks() {
         : early ? "Increases beyond your background normally come from feats taken at level 4 or later (Ability Score Improvement, or a feat that raises a score)."
           : "From feats or Ability Score Improvements. Each must still respect the feat's limits (usually a maximum of 20)."]);
   }
-  // An Epic Boon feat raises a score to at most 30.
+  // An Epic Boon feat raises a score to at most 30; a class feature such as
+  // Primal Champion to its own maximum.
   const boon = state.features.find((f) => refFeats.get(lc(f.name))?.category === "Epic Boon");
-  const most = boon ? 30 : 20;
   for (const a of ABILITIES) {
+    const raisedBy = scoreFeatures().filter((f) => f.raises.includes(a));
+    const most = Math.max(boon ? 30 : 20, ...raisedBy.map((f) => f.raise_max));
     if ((state[a] || 0) > most) {
       out.push([false, `${ABILITY_NAMES[a]} ${state[a]} is above ${most}`, boon ? "Even with an Epic Boon, a score can't exceed 30."
-        : "Scores normally can't exceed 20 unless a feature (such as an Epic Boon) says otherwise."]);
+        : raisedBy.length ? `${raisedBy.map((f) => f.name).join(" and ")} raises it to at most ${most}.`
+          : "Scores normally can't exceed 20 unless a feature (such as an Epic Boon) says otherwise."]);
     }
   }
   return out;

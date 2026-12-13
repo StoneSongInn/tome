@@ -837,6 +837,50 @@
           "minimum": 1,
           "maximum": 20
         },
+        "raises": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "str",
+                  "dex",
+                  "con",
+                  "int",
+                  "wis",
+                  "cha"
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raise_by": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raise_max": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "text": {
           "anyOf": [
             {
@@ -847,6 +891,20 @@
             }
           ]
         }
+      },
+      "dependentRequired": {
+        "raises": [
+          "raise_by",
+          "raise_max"
+        ],
+        "raise_by": [
+          "raises",
+          "raise_max"
+        ],
+        "raise_max": [
+          "raises",
+          "raise_by"
+        ]
       }
     },
     "species": {
