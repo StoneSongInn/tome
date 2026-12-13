@@ -395,6 +395,8 @@ details.feature summary .lvl { margin-left: auto; font-size: 0.75rem; color: var
 .caster h3 { margin: 0; color: var(--ink); }
 .caster div { text-align: center; }
 .caster .over b { color: var(--danger); }
+.fc-choose { display: grid; gap: 0.15rem; text-align: left; }
+.fc-choose select { font-size: 0.9rem; }
 .caster b { display: block; font: 600 1.5rem var(--serif); }
 .caster span { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
 .slot-grid { display: flex; gap: 0.8rem; flex-wrap: wrap; }
