@@ -173,7 +173,7 @@ And with them:
 | `uses_short_from` | integer, optional | The class level from which they come back on a short rest too (Bardic Inspiration: 5, for Font of Inspiration). |
 | `uses_name` | string, optional | What the uses are called, when it isn't the feature's name ("Focus Points" for Monk's Focus). |
 
-When a feature appears at several levels (Action Surge at 2 and 17), give the uses on its first record, with every step. Species traits (Breath Weapon) have no records of their own, so the sheet still knows the SRD's.
+When a feature appears at several levels (Action Surge at 2 and 17), give the uses on its first record, with every step. The sheet's Resources page reads them; for a feature without them it falls back to its own SRD table. Species traits (Breath Weapon) have no records of their own, so the sheet still knows the SRD's.
 
 ```json
 {"kind":"class_feature","name":"Rage","class":"Barbarian","level":1,"uses":{"1":2,"3":3,"6":4,"12":5,"17":6},"uses_reset":"short-one"}

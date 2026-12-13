@@ -145,8 +145,8 @@ function reachedFeatures() {
 }
 // Those that raise scores (Primal Champion).
 const scoreFeatures = () => reachedFeatures().filter((f) => f.raises?.length);
-// A speed_bonus ({level: feet}) at a class level: the last step reached.
-const speedBonusAt = (bonus, level) => Object.entries(bonus || {}).filter(([l]) => Number(l) <= level).sort((a, b) => a[0] - b[0]).at(-1)?.[1] || 0;
+// A value by level ({level: n}, as speed_bonus and uses give it) at a level: the last step reached.
+const levelStep = (bonus, level) => Object.entries(bonus || {}).filter(([l]) => Number(l) <= level).sort((a, b) => a[0] - b[0]).at(-1)?.[1] || 0;
 const SPEED_UNLESS = { heavy_armor: "Heavy armor", armor: "armor", armor_or_shield: "armor or a Shield" };
 
 // ---------------------------------------------------------------- helpers
@@ -1596,7 +1596,7 @@ function effectiveSpeed() {
   stops.armor_or_shield = stops.armor || worn.includes("S");
   const featureNotes = [];
   for (const f of reachedFeatures().filter((x) => x.speed_bonus)) {
-    const bonus = speedBonusAt(f.speed_bonus, f.classLevel);
+    const bonus = levelStep(f.speed_bonus, f.classLevel);
     if (!bonus) continue;
     if (f.speed_unless && stops[f.speed_unless]) featureNotes.push(`${f.name}: no +${bonus} ft while wearing ${SPEED_UNLESS[f.speed_unless]}.`);
     else { speed += bonus; rows.push([`${f.name} (${f.class} ${f.classLevel})`, `+${bonus} ft`]); }
@@ -2951,9 +2951,44 @@ const RESET_TEXT = { long: "all back on a long rest", short: "all back on a shor
 const hasFeature = (name) => allFeatures().some((f) => lc(f.name) === lc(name) || lc(f.name).startsWith(lc(name) + " ("));
 
 // The uses your features give you now: [{ name, max, reset, from, note, special }].
+// What the rules data says a feature or feat gives in uses at a level:
+// { max, reset, basis } or null when it gives none.
+function usesFromData(f, level) {
+  if (!f?.uses_reset) return null;
+  let max = 0, basis;
+  if (f.uses) { max = levelStep(f.uses, level); basis = `${max} at level ${level}`; }
+  else if (f.uses_ability) { max = Math.max(1, abilityMod(f.uses_ability)); basis = `your ${ABILITY_NAMES[f.uses_ability]} modifier, at least 1`; }
+  else if (f.uses_proficiency) { max = profBonus(); basis = "your proficiency bonus"; }
+  else if (f.uses_per_level) { max = f.uses_per_level * level; basis = `${f.uses_per_level} × level ${level}`; }
+  const reset = f.uses_short_from && level >= f.uses_short_from ? "short" : f.uses_reset;
+  return { max, reset, basis };
+}
+
 function expectedUses() {
   const out = [];
+  // From the rules data: the class features reached and the feats taken.
+  const covered = new Set(); // "class/feature" and "feat/name" the data has spoken for
+  const table = (feature, cls) => REST_RULES.find((r) => lc(r.feature) === lc(feature) && (r.cls || "") === (cls || ""));
+  const fromData = (f, level, from, key) => {
+    const u = usesFromData(f, level);
+    if (!u) return;
+    covered.add(key);
+    const name = f.uses_name || f.name;
+    if (!u.max || out.some((x) => x.name === name)) return;
+    const t = table(f.name, f.class);
+    out.push({ name, max: u.max, reset: u.reset, from, note: t?.note?.(level) || "", special: t?.special || "",
+      basis: `From the rules data: ${u.basis}.` });
+  };
+  const firstByName = new Map();
+  for (const f of reachedFeatures().filter((x) => x.uses_reset)) if (!firstByName.has(`${f.class}/${f.name}`)) firstByName.set(`${f.class}/${f.name}`, f);
+  for (const f of firstByName.values()) fromData(f, f.classLevel, `${f.class} ${f.classLevel}`, `${lc(f.class)}/${lc(f.name)}`);
+  for (const f of state.features) {
+    const ref = refFeats.get(lc(f.name));
+    if (ref) fromData(ref, totalLevel(), ref.name, `feat/${lc(ref.name)}`);
+  }
+  // The sheet's own SRD table, for what the data doesn't cover (and species traits).
   for (const r of REST_RULES) {
+    if (covered.has(r.cls ? `${lc(r.cls)}/${lc(r.feature)}` : `feat/${lc(r.feature)}`)) continue;
     const lvl = r.cls ? classLevel(r.cls) : totalLevel();
     if (r.cls && !lvl) continue;
     if (!hasFeature(r.feature)) continue;
@@ -2961,7 +2996,7 @@ function expectedUses() {
     if (!max) continue;
     const name = r.name || r.feature;
     if (out.some((x) => x.name === name)) continue; // Channel Divinity from two classes: the first wins
-    out.push({ name, max, reset: typeof r.reset === "function" ? r.reset(lvl) : r.reset, from: r.cls ? `${r.cls} ${lvl}` : r.feature, note: r.note?.(lvl) || "", special: r.special || "" });
+    out.push({ basis: "From the SRD 5.2.1 table built into the sheet (the rules data gives no uses for it).", name, max, reset: typeof r.reset === "function" ? r.reset(lvl) : r.reset, from: r.cls ? `${r.cls} ${lvl}` : r.feature, note: r.note?.(lvl) || "", special: r.special || "" });
   }
   // A feat's free casts: each of its leveled spells once per rest.
   for (const fc of featCasters()) {
@@ -3007,12 +3042,12 @@ function renderUseChecks() {
   const sync = () => { markDirty(); renderResources(); renderActions(); renderSpellList(); }; // free casts enable Cast buttons
   box.replaceChildren(...[
     h("div", { class: "section-head" },
-      h("h2", {}, explain(h("span", {}, "From your features"), "Limited uses your class, species and feats give you at your level, by the SRD 5.2.1, and when they come back. Rests use the recharge rule of each tracked use.")),
+      h("h2", {}, explain(h("span", {}, "From your features"), "Limited uses your class, species and feats give you at your level, from the rules data (or the SRD 5.2.1 table built into the sheet), and when they come back. Rests use the recharge rule of each tracked use.")),
       todo.length > 1 ? h("button", { type: "button", class: "small primary", onclick: () => { todo.forEach(applyUseCheck); labelEdit("Fixed uses from features"); sync(); toast(`Updated ${todo.length} uses from your features.`); },
         "data-help": "Add every missing use and fix every wrong maximum or recharge below." }, `Fix all (${todo.length})`) : null),
     checks.length ? h("div", { class: "use-checks" }, checks.map((c) => h("div", { class: `use-check ${c.status}` },
       explain(h("span", { class: "uc-name" }, c.name), `${c.name}: from ${c.from}.${c.note ? ` ${c.note}` : ""}${c.special ? ` ${c.special}` : ""}`),
-      explain(h("span", { class: "uc-rule" }, `${c.max} · ${RESET_TEXT[c.reset]}`), "What the rules give you now. It changes as you level up (or with your proficiency bonus or ability modifier)."),
+      explain(h("span", { class: "uc-rule" }, `${c.max} · ${RESET_TEXT[c.reset]}`), `What the rules give you now. It changes as you level up (or with your proficiency bonus or ability modifier).${c.basis ? ` ${c.basis}` : ""}`),
       c.status === "ok" ? explain(h("span", { class: "uc-ok" }, "✓ tracked"), `Tracked as "${c.res.name}" with the right maximum and recharge.`)
         : explain(h("span", { class: "uc-issue" }, c.status === "missing" ? "not tracked" : c.issues.join("; ")), c.status === "missing" ? "No resource tracks this yet." : `"${c.res.name}" doesn't match the rules: ${c.issues.join("; ")}.`),
       c.status === "ok" ? h("span") : h("button", { type: "button", class: "small", onclick: () => { applyUseCheck(c); sync(); },
