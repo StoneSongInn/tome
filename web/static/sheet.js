@@ -1409,8 +1409,14 @@ function originChecks() {
         : early ? "Increases beyond your background normally come from feats taken at level 4 or later (Ability Score Improvement, or a feat that raises a score)."
           : "From feats or Ability Score Improvements. Each must still respect the feat's limits (usually a maximum of 20)."]);
   }
+  // An Epic Boon feat raises a score to at most 30.
+  const boon = state.features.find((f) => refFeats.get(lc(f.name))?.category === "Epic Boon");
+  const most = boon ? 30 : 20;
   for (const a of ABILITIES) {
-    if ((state[a] || 0) > 20) out.push([false, `${ABILITY_NAMES[a]} ${state[a]} is above 20`, "Scores normally can't exceed 20 unless a feature (such as an Epic Boon) says otherwise."]);
+    if ((state[a] || 0) > most) {
+      out.push([false, `${ABILITY_NAMES[a]} ${state[a]} is above ${most}`, boon ? "Even with an Epic Boon, a score can't exceed 30."
+        : "Scores normally can't exceed 20 unless a feature (such as an Epic Boon) says otherwise."]);
+    }
   }
   return out;
 }
@@ -3115,19 +3121,8 @@ const sheetFilename = (name) => `${lc(name).replace(/[^a-z0-9]+/g, "-").replace(
 const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 // This page with the character, its rules data and its history embedded:
-// what Save writes. JSON escapes "<", so nothing in it can close the
-// <script> it sits in.
-function standalonePage(history = HISTORY) {
-  const embed = (page, id, value) => {
-    const json = JSON.stringify(value ?? null).replace(/</g, "\\u003c");
-    // "</" + "script>": written whole, it would end this script once inlined.
-    return page.replace(new RegExp(`(<script id="${id}" type="application/json">)[\\s\\S]*?(${"</" + "script>"})`), (_, open, close) => open + json + close);
-  };
-  let page = embed(PRISTINE, "character-data", state);
-  page = embed(page, "rules-data", RULES);
-  page = embed(page, "history-data", History.toFile(history));
-  return page.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHTML(state.name || "Character")} — Tome</title>`);
-}
+// what Save writes (sheetfile.js).
+const standalonePage = (history = HISTORY) => SheetFile.page(PRISTINE, { character: state, rules: RULES, history });
 
 // Browsers without file access (Firefox, Safari): download a new copy.
 function saveStandalone(history = nextHistory()) {
@@ -5362,7 +5357,16 @@ function showStart() {
   });
   const name = h("input", { id: "start-name", placeholder: "New character name", "aria-label": "New character name" });
   const create = () => startSheet({ character: newCharacter(name.value), rules: chosen });
-  name.addEventListener("keydown", (e) => { if (e.key === "Enter") create(); });
+  // The wizard (wizard.js) needs rules data with classes in it.
+  const guided = () => {
+    if (!chosen?.records?.some((r) => r.kind === "class")) {
+      toast(chosen ? "These rules data files have no classes to choose from. Add a file that has them, or start a blank sheet." : "Choose rules data files first: the wizard offers what they contain.", 6000);
+      files.focus();
+      return;
+    }
+    openWizard({ rules: chosen, name: name.value });
+  };
+  name.addEventListener("keydown", (e) => { if (e.key === "Enter") guided(); });
   const openFile = async (file, handle = null) => {
     try {
       const sheet = readSheetFile(await file.text());
@@ -5392,7 +5396,10 @@ function showStart() {
       files, status),
     h("section", { class: "card start-step" },
       h("h2", {}, "New character"),
-      h("div", { class: "new-char" }, name, h("button", { type: "button", class: "primary", id: "start-create", onclick: create }, "Create"))),
+      h("p", { class: "hint" }, "Make a character step by step, with every choice checked against the rules data, or start a blank sheet and fill it in yourself."),
+      h("div", { class: "new-char" }, name,
+        h("button", { type: "button", class: "primary", id: "start-wizard", onclick: guided }, "Make a character…"),
+        h("button", { type: "button", id: "start-create", onclick: create }, "Blank sheet"))),
     h("section", { class: "card start-step" },
       h("h2", {}, "Open a sheet"),
       h("p", { class: "hint" }, "Open a character's file to carry on with it in this version of Tome. Saving writes this version into it. " +

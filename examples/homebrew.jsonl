@@ -5,12 +5,12 @@
 {"kind": "condition", "name": "Dazzled", "text": "A dazzled creature has Disadvantage on attack rolls against targets more than 30 feet away.\n\nThe condition ends at the end of the creature's next turn."}
 {"kind": "language", "name": "Tradecant", "type": "standard", "typical_speakers": "Merchants and river folk", "script": "Tally marks"}
 {"kind": "weapon_mastery", "name": "Hook", "text": "If you hit a creature with this weapon, you can pull it up to 5 feet toward you."}
-{"kind": "species", "name": "Mossfolk", "size": "small or medium", "speed": 30, "darkvision": 60, "creature_type": "humanoid", "text": "Damp Skin. You have Resistance to Fire damage.\n\nRooted. You can't be knocked Prone while you are standing on soil."}
+{"kind": "species", "name": "Mossfolk", "size": "small or medium", "speed": 30, "darkvision": 60, "creature_type": "humanoid", "languages": ["Tradecant"], "text": "Damp Skin. You have Resistance to Fire damage.\n\nRooted. You can't be knocked Prone while you are standing on soil."}
 {"kind": "species_variant", "name": "Riverbank Mossfolk", "species": "Mossfolk", "text": "Swimmer. You can swim as fast as you walk."}
 {"kind": "feat", "name": "Lantern Bearer", "category": "origin", "text": "While you hold a lit lantern, you and allies within 10 feet of you can't be Dazzled."}
 {"kind": "feat", "name": "Second Wind of the Lamp", "category": "general", "repeatable": false, "prerequisite": "Level 4+", "ability_increase": "Increase your Wisdom or Charisma by 1", "text": "Once per Short Rest, when you take damage, you can regain 1d8 Hit Points."}
 {"kind": "background", "name": "Lamplighter", "ability_scores": ["dex", "wis", "cha"], "feat": "Lantern Bearer", "skills": ["Climbing", "Starlore"], "tools": ["Tinker's kit"], "text": "You kept the lamps of a river town burning through long nights."}
-{"kind": "class", "name": "Lampwarden", "hit_die": 8, "saves": ["wis", "cha"], "spellcasting_ability": "wis", "caster_progression": "half", "subclass_title": "Lampwarden Order", "armor_training": ["light", "shield"], "weapon_proficiencies": ["simple"], "tool_proficiencies": [], "skill_count": 2, "skill_options": ["Climbing", "Starlore", "Quiet Step"], "text": "Wardens keep travelers safe on dark roads."}
+{"kind": "class", "name": "Lampwarden", "hit_die": 8, "saves": ["wis", "cha"], "spellcasting_ability": "wis", "caster_progression": "half", "subclass_title": "Lampwarden Order", "armor_training": ["light", "shield"], "weapon_proficiencies": ["simple"], "tool_proficiencies": [], "skill_count": 2, "skill_options": ["Climbing", "Starlore", "Quiet Step"], "primary_abilities": ["wis"], "multiclass_armor": ["light"], "multiclass_skill_count": 1, "text": "Wardens keep travelers safe on dark roads."}
 {"kind": "class_level", "class": "Lampwarden", "level": 1, "prepared_spells": 2, "slots_1": 2, "weapon_masteries": 1}
 {"kind": "class_level", "class": "Lampwarden", "level": 2, "prepared_spells": 3}
 {"kind": "class_level", "class": "Lampwarden", "level": 3, "prepared_spells": 4, "slots_1": 3}
@@ -33,3 +33,13 @@
 {"kind": "item", "name": "Lantern Staff", "category": "melee_weapon", "weight": 4, "cost_cp": 500, "weapon_category": "simple", "damage": "1d6", "versatile_damage": "1d8", "damage_type": "bludgeoning", "properties": ["versatile"], "mastery": "Hook", "text": "A quarterstaff with a hook for a lantern."}
 {"kind": "item", "name": "Glass Lantern", "category": "adventuring_gear", "weight": 2, "cost_cp": 300, "text": "Sheds Bright Light in a 20-foot radius."}
 {"kind": "item", "name": "Patchwork Coat", "category": "light_armor", "weight": 8, "cost_cp": 800, "ac": 11, "text": "Layers of oiled cloth."}
+{"kind": "starting_equipment", "class": "Lampwarden", "option": "A", "item": "Patchwork Coat"}
+{"kind": "starting_equipment", "class": "Lampwarden", "option": "A", "item": "Lantern Staff"}
+{"kind": "starting_equipment", "class": "Lampwarden", "option": "A", "item": "Glass Lantern", "quantity": 2}
+{"kind": "starting_equipment", "class": "Lampwarden", "option": "A", "other": "Flask of lamp oil", "quantity": 3}
+{"kind": "starting_equipment", "class": "Lampwarden", "option": "A", "gp": 6}
+{"kind": "starting_equipment", "class": "Lampwarden", "option": "B", "gp": 30}
+{"kind": "starting_equipment", "background": "Lamplighter", "option": "A", "item": "Glass Lantern"}
+{"kind": "starting_equipment", "background": "Lamplighter", "option": "A", "choose": ["Lantern Staff", "Patchwork Coat"], "note": "a keepsake from the guild"}
+{"kind": "starting_equipment", "background": "Lamplighter", "option": "A", "gp": 10}
+{"kind": "starting_equipment", "background": "Lamplighter", "option": "B", "gp": 25}

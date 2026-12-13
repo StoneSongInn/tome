@@ -64,7 +64,12 @@ const Rules = (() => {
       oneOf(opt("caster_progression", T.string), ...CASTER), opt("subclass_title", T.string),
       oneOf(opt("armor_training", T.strings), "light", "medium", "heavy", "shield"),
       opt("weapon_proficiencies", T.strings), opt("tool_proficiencies", T.strings),
-      between(opt("skill_count", T.int), 1, 18), opt("skill_options", T.strings), opt("text", T.string)],
+      between(opt("skill_count", T.int), 1, 18), opt("skill_options", T.strings),
+      // Multiclassing: the score of 13 a new class needs, and the
+      // proficiencies it gives a character who already has a class.
+      opt("primary_abilities", T.abilities), opt("primary_either", T.bool),
+      oneOf(opt("multiclass_armor", T.strings), "light", "medium", "heavy", "shield"), opt("multiclass_weapons", T.strings),
+      opt("multiclass_tools", T.strings), between(opt("multiclass_skill_count", T.int), 1, 18), opt("text", T.string)],
     // One row of a class's table. Each value holds from this level until a
     // later level changes it; feat is granted at this level only.
     class_level: [req("class", T.string), between(req("level", T.int), 1, 20),
@@ -75,9 +80,10 @@ const Rules = (() => {
       opt("spellcasting_ability", T.ability), opt("text", T.string)],
     class_feature: [req("class", T.string), opt("subclass", T.string), between(req("level", T.int), 1, 20), opt("text", T.string)],
     species: [oneOf(opt("size", T.string), ...sortedKeys(SIZES)), opt("speed", T.int), opt("darkvision", T.int),
-      opt("creature_type", T.string), opt("text", T.string)],
+      opt("creature_type", T.string), opt("languages", T.strings), opt("text", T.string)],
     species_variant: [req("species", T.string), opt("text", T.string)],
     background: [opt("ability_scores", T.abilities), opt("feat", T.string), opt("skills", T.strings), opt("tools", T.strings),
+      opt("languages", T.strings),
       opt("text", T.string)],
     feat: [oneOf(opt("category", T.string), ...FEAT_CATEGORY), opt("repeatable", T.bool), opt("prerequisite", T.string),
       opt("ability_increase", T.string), opt("text", T.string)],
@@ -99,10 +105,21 @@ const Rules = (() => {
     skill: [req("ability", T.ability), opt("text", T.string)],
     condition: [opt("text", T.string)],
     language: [oneOf(opt("type", T.string), "standard", "rare"), opt("typical_speakers", T.string), opt("script", T.string)],
+    // One thing in one of a class's or background's starting equipment
+    // options: an item, a pick from items or item categories, something
+    // that isn't an item, or gold.
+    starting_equipment: [opt("class", T.string), opt("background", T.string), oneOf(req("option", T.string), ..."ABCDEFGH"),
+      opt("item", T.string), opt("choose", T.strings), oneOf(opt("choose_category", T.strings), ...sortedKeys(ITEM_CATEGORIES)),
+      opt("other", T.string), between(opt("quantity", T.int), 1, 999), between(opt("gp", T.int), 0, 1000000), opt("note", T.string)],
   };
+  const EQUIPMENT_THING = ["item", "choose", "choose_category", "other", "gp"];
   // Kinds without a "name": a source, and a class table row (its class and level).
-  const NAMELESS = new Set(["source", "class_level"]);
-  const labelOf = (kind, obj) => (kind === "class_level" ? `${obj.class} level ${obj.level}` : "");
+  const NAMELESS = new Set(["source", "class_level", "starting_equipment"]);
+  const labelOf = (kind, obj) => {
+    if (kind === "class_level") return `${obj.class} level ${obj.level}`;
+    if (kind === "starting_equipment") return `${obj.class ?? obj.background} option ${obj.option}`;
+    return "";
+  };
 
   const DICE = /^[1-9][0-9]?d(4|6|8|10|12|20|100)$/;
   const DAMAGE = /^([1-9][0-9]?d(4|6|8|10|12|20|100)|[0-9]{1,3})$/; // dice or a flat number
@@ -409,7 +426,19 @@ const Rules = (() => {
       }
       r.fields[f.name] = v;
     }
+    if (kind === "starting_equipment") checkEquipment(r);
     return r;
+  }
+
+  // A starting_equipment record belongs to one class or background, and
+  // holds one thing.
+  function checkEquipment(r) {
+    const f = r.fields, label = `starting_equipment ${quote(r.name)}`;
+    if (("class" in f) === ("background" in f)) fail(`${label}: give either "class" or "background"`);
+    const things = EQUIPMENT_THING.filter((k) => k in f);
+    if (things.length !== 1) fail(`${label}: give one of ${EQUIPMENT_THING.join(", ")}${things.length ? ` (not ${things.join(" and ")})` : ""}`);
+    if ("quantity" in f && "gp" in f) fail(`${label}: gold has no quantity; give the amount as "gp"`);
+    if (f.choose && f.choose.length < 2) fail(`${label}: choose: give two or more items to choose from (one item is "item")`);
   }
 
   // decode turns a file's bytes (or text) into text: UTF-8, no byte-order mark.
@@ -471,6 +500,11 @@ const Rules = (() => {
       case "species_variant": return norm(f.species) + "/" + norm(r.name);
       case "optional_feature": return norm(f.feature_type) + "/" + norm(r.name);
       case "class_level": return norm(f.class) + "/" + f.level;
+      case "starting_equipment": {
+        const thing = EQUIPMENT_THING.find((k) => k in f);
+        const what = thing === "gp" ? "" : [].concat(f[thing]).map(norm).join("|");
+        return `${"class" in f ? "class" : "background"}/${norm(f.class ?? f.background)}/${f.option}/${thing}/${what}`;
+      }
     }
     return norm(r.name);
   }
@@ -522,9 +556,18 @@ const Rules = (() => {
         case "species_variant": if (!has("species", f.species)) missing(r, "species", f.species); break;
         case "spell": for (const c of f.classes || []) if (!has("class", c)) missing(r, "class", c); break;
         case "item": if (f.mastery && !has("weapon_mastery", f.mastery)) missing(r, "weapon mastery", f.mastery); break;
-        case "background": if (f.feat && !featRef(f.feat, feats)) missing(r, "feat", f.feat); break;
+        case "background":
+          if (f.feat && !featRef(f.feat, feats)) missing(r, "feat", f.feat);
+          for (const l of f.languages || []) if (!has("language", l)) missing(r, "language", l);
+          break;
         case "class": for (const s of f.skill_options || []) if (!has("skill", s)) missing(r, "skill", s); break;
         case "class_level": if (!has("class", f.class)) missing(r, "class", f.class); break;
+        case "species": for (const l of f.languages || []) if (!has("language", l)) missing(r, "language", l); break;
+        case "starting_equipment":
+          if (f.class && !has("class", f.class)) missing(r, "class", f.class);
+          if (f.background && !has("background", f.background)) missing(r, "background", f.background);
+          for (const name of f.item ? [f.item] : f.choose || []) if (!has("item", name)) missing(r, "item", name);
+          break;
       }
     }
     return problems;
@@ -604,13 +647,14 @@ const Rules = (() => {
     skills: ["name", "ability", "text", "source"],
     conditions: ["name", "text", "source"],
     languages: ["name", "type", "typical_speakers", "script", "source"],
-    species: ["name", "size", "speed", "darkvision", "creature_type", "text", "source"],
+    species: ["name", "size", "speed", "darkvision", "creature_type", "languages", "text", "source"],
     species_variants: ["species", "name", "text", "source"],
-    backgrounds: ["name", "abilities", "feat", "feat_ref", "skills", "tools", "text", "source"],
+    backgrounds: ["name", "abilities", "feat", "feat_ref", "skills", "tools", "languages", "text", "source"],
     feats: ["name", "category", "repeatable", "prerequisite", "ability_text", "text", "source"],
     optional_features: ["name", "kind", "prerequisite", "text", "source"],
     classes: ["name", "hit_die", "saves", "spellcasting_ability", "caster_progression", "subclass_title", "armor", "weapons",
-      "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants", "text", "source"],
+      "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants", "primary_abilities",
+      "primary_either", "multiclass_armor", "multiclass_weapons", "multiclass_tools", "multiclass_skill_count", "text", "source"],
     subclasses: ["class", "name", "short_name", "caster_progression", "spellcasting_ability", "text", "source"],
     class_features: ["class", "subclass", "name", "level", "text", "source"],
     spells: ["name", "level", "school", "casting_time", "range", "components", "duration", "concentration", "ritual", "classes",
@@ -647,11 +691,14 @@ const Rules = (() => {
     switch (r.kind) {
       case "skill": out.ability = f.ability; break;
       case "language": Object.assign(out, { type: s("type"), typical_speakers: s("typical_speakers"), script: s("script") }); break;
-      case "species": Object.assign(out, { size: code(SIZES, "size"), speed: s("speed"), darkvision: s("darkvision"), creature_type: s("creature_type") }); break;
+      case "species":
+        Object.assign(out, { size: code(SIZES, "size"), speed: s("speed"), darkvision: s("darkvision"), creature_type: s("creature_type"),
+          languages: list("languages") });
+        break;
       case "species_variant": out.species = f.species; break;
       case "background":
         Object.assign(out, { abilities: list("ability_scores"), feat: s("feat"), feat_ref: featRef(f.feat || "", feats) || null,
-          skills: list("skills"), tools: list("tools") });
+          skills: list("skills"), tools: list("tools"), languages: list("languages") });
         break;
       case "feat":
         Object.assign(out, { category: code(FEAT_CATEGORIES, "category"), repeatable: f.repeatable === true,
@@ -666,7 +713,9 @@ const Rules = (() => {
           skill_choices: f.skill_choices ? { choose: { count: f.skill_choices.count, from: f.skill_choices.from ?? skills } } : null,
           spell_slots: f.spell_slots ? trimSlots(f.spell_slots) : null,
           prepared_spells: s("prepared_spells"), cantrips: s("cantrips"), weapon_masteries: s("weapon_masteries"),
-          feat_grants: s("feat_grants"),
+          feat_grants: s("feat_grants"), primary_abilities: list("primary_abilities"), primary_either: f.primary_either === true,
+          multiclass_armor: list("multiclass_armor"), multiclass_weapons: list("multiclass_weapons"), multiclass_tools: list("multiclass_tools"),
+          multiclass_skill_count: f.multiclass_skill_count ?? 0,
         });
         break;
       case "subclass":
@@ -754,12 +803,31 @@ const Rules = (() => {
     return out;
   }
 
+  // equipmentOptions groups starting_equipment records into options. An
+  // entry of items is one of {item, quantity, note}, {choose: [item names],
+  // note}, {choose_category: [categories], note} or {other, quantity, note}.
+  function equipmentOptions(records) {
+    const options = new Map();
+    for (const r of records) {
+      const f = r.fields, owner = "class" in f ? "class" : "background";
+      const k = `${owner}/${norm(f[owner])}/${f.option}`;
+      if (!options.has(k)) options.set(k, { [owner]: f[owner], option: f.option, items: [], gp: 0 });
+      const o = options.get(k);
+      if ("gp" in f) { o.gp += f.gp; continue; }
+      const thing = EQUIPMENT_THING.find((x) => x in f);
+      o.items.push({ [thing]: Array.isArray(f[thing]) ? [...f[thing]] : f[thing],
+        ...(thing === "item" || thing === "other" ? { quantity: f.quantity ?? 1 } : {}), note: f.note ?? null });
+    }
+    return [...options.values()].sort((a, b) => (a.option < b.option ? -1 : a.option > b.option ? 1 : 0));
+  }
+
   function build(data) {
     const all = data?.records || [];
     // Format-2 records, as the rows below read them: class tables back in
     // their class, and a cantrip's damage by level.
     const tableRows = all.filter((r) => r.kind === "class_level");
-    const records = all.filter((r) => r.kind !== "class_level").map((r) => {
+    const equipment = all.filter((r) => r.kind === "starting_equipment");
+    const records = all.filter((r) => r.kind !== "class_level" && r.kind !== "starting_equipment").map((r) => {
       if (r.kind === "class") {
         const f = { ...r.fields, ...classTables(tableRows.filter((x) => norm(x.fields.class) === norm(r.name))) };
         if (f.skill_count) f.skill_choices = { count: f.skill_count, ...(f.skill_options ? { from: f.skill_options } : {}) };
@@ -784,16 +852,17 @@ const Rules = (() => {
     const ref = !records.length ? { empty: true } : {
       skills: sorted("skills", "name").map((r) => pick(r, "name", "ability")),
       species: sorted("species", "name").map((s) => ({
-        ...pick(s, "name", "size", "speed", "darkvision"),
+        ...pick(s, "name", "size", "speed", "darkvision", "languages"),
         variants: sorted("species_variants", "name").filter((v) => v.species === s.name).map((v) => v.name),
       })),
       classes: sorted("classes", "name").map((c) => ({
         ...pick(c, "name", "hit_die", "saves", "spellcasting_ability", "caster_progression", "subclass_title", "armor",
-          "weapons", "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries"),
+          "weapons", "tools", "skill_choices", "spell_slots", "prepared_spells", "cantrips", "weapon_masteries", "feat_grants",
+          "primary_abilities", "primary_either", "multiclass_armor", "multiclass_weapons", "multiclass_tools", "multiclass_skill_count"),
         subclasses: sorted("subclasses", "name").filter((s) => s.class === c.name)
           .map((s) => pick(s, "name", "short_name", "caster_progression", "spellcasting_ability")),
       })),
-      backgrounds: sorted("backgrounds", "name").map((r) => pick(r, "name", "abilities", "feat", "feat_ref", "skills", "tools")),
+      backgrounds: sorted("backgrounds", "name").map((r) => pick(r, "name", "abilities", "feat", "feat_ref", "skills", "tools", "languages")),
       feats: sorted("feats", "category", "name").map((r) => pick(r, "name", "category", "repeatable", "prerequisite", "ability_text")),
       optional_features: sorted("optional_features", "kind", "name").map((r) => pick(r, "name", "kind", "prerequisite")),
       // Roll metadata for the Combat page's actions; the dice are the first "NdM" in the text.
@@ -808,6 +877,9 @@ const Rules = (() => {
       weapon_masteries: sorted("weapon_masteries", "name").map((r) => pick(r, "name")),
       languages: sorted("languages", "name").map((r) => pick(r, "name", "type")),
       conditions: sorted("conditions", "name").map((r) => pick(r, "name")),
+      // Each class's and background's options, in the order the files give
+      // them: {class or background, option, items: [...], gp}.
+      starting_equipment: equipmentOptions(equipment),
     };
 
     // Every row the sheet can look up, keyed as it asks ("kind/name?query",
@@ -849,7 +921,7 @@ const Rules = (() => {
   // the same definitions the checks use.
   const spec = Object.freeze({
     KINDS, T, ABILITIES, FEAT_CATEGORY, DICE, DAMAGE, INVISIBLE, MAX_STRING_BYTES, MAX_DEPTH: 8,
-    abilityFor, suggest, NAMELESS, squash,
+    abilityFor, suggest, NAMELESS, squash, EQUIPMENT_THING, ITEM_CATEGORIES, SIZES, FEAT_CATEGORIES,
     // Format-1 record -> format-2 records; null if its old values are wrong.
     upgrade(obj) {
       try { return isV1(obj) ? upgrade(obj) : null; } catch (err) { if (err instanceof Problem) return null; throw err; }

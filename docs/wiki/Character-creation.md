@@ -1,0 +1,96 @@
+# Character creation
+
+Tome makes a character of level 1 to 20 from a handful of choices: class and level, background, species, ability scores, feats, skills, equipment and spells. A character can have up to three classes. Make them in the wizard on the start screen, or write them in a file for [`make-sheet.js`](Making-sheets.md). The same rules check the choices either way, and every problem says what would fix it.
+
+## The wizard
+
+On the start screen, choose rules data, type a name and press **Make a character…** (or Enter).
+
+![The ability scores step: standard array, with the background's +2 and +1](images/wizard.png)
+
+1. **Class:** hit die, saving throws, armor and spellcasting at a glance, with the class's rules text on demand. Then the level, the subclass once the level reaches it (level 3 in the SRD), and optionally a second and third class with their levels.
+2. **Origin:** background (its ability increases, skills, tool and origin feat), species, lineage and size where the species has them, and two languages.
+3. **Ability scores:** the standard array, point buy (with the points left), rolls (4d6, dropping the lowest, rolled in the page) or scores typed in. Then the background's +2 and +1, or +1 to all three.
+4. **Feats and hit points:** shown above level 1, or when level 1 grants a feat (a Fighter's Fighting Style). A feat for each level that grants one, with the abilities its increases raise, and hit points fixed or rolled.
+5. **Skills:** the class's picks, with the background's skills already counted, a skill from a later class that gives one, and weapons to master for classes with Weapon Mastery.
+6. **Equipment:** the first class's and background's options (items or gold), and a pick wherever an option offers one, such as a Holy Symbol.
+7. **Spells:** for spellcasters, cantrips and prepared spells from each class's list, up to the spell level its class level reaches, with a line about each.
+8. **Details:** name, player, alignment and personality, all but the name optional.
+9. **Review:** the finished character, or a list of what's left to choose, each with a button to its step.
+
+![The review step: the finished character before it's made](images/wizard-review.png)
+
+- **Moving around:** Back, Next, or any step from the list at the top. Changing an earlier choice clears only the later choices it makes wrong (a new class clears its skills, equipment and spells; a new level clears the feats and spells) and says which.
+- **Nothing is made until Create.** **Create** opens the character on the sheet; **Create and save…** also asks where to save it. Its history starts with a version labelled "Created".
+- **Skip to a blank sheet** leaves the wizard for an empty sheet to fill in yourself, as does **Blank sheet** on the start screen. **Cancel** goes back to the start screen, with the rules data still chosen.
+
+## Choices files
+
+The choices are flat JSON: keys with plain values, or lists of names.
+
+```json
+{
+  "name": "Warden of the Road", "class": "Fighter", "background": "Soldier", "species": "Human", "size": "medium",
+  "abilities": "standard_array", "str": 15, "dex": 13, "con": 14, "int": 8, "wis": 12, "cha": 10,
+  "plus_2": "str", "plus_1": ["con"],
+  "skills": ["Perception", "Survival"], "masteries": ["Greatsword", "Longbow", "Flail"], "languages": ["Dwarvish", "Giant"],
+  "class_equipment": "A", "background_equipment": "A", "equipment_picks": ["Playing Cards"],
+  "feats": ["Defense"]
+}
+```
+
+The same Fighter at level 5, with two levels of Rogue (character level 7):
+
+```json
+{
+  "class": "Fighter", "level": 5, "subclass": "Champion",
+  "class_2": "Rogue", "level_2": 2, "skills_2": ["Stealth"],
+  "feats": ["Defense", "Ability Score Improvement"], "improvements": ["str", "con"],
+  "hp_method": "fixed",
+  "masteries": ["Greatsword", "Longbow", "Flail", "Spear"]
+}
+```
+
+(The other keys are as above.)
+
+## Choices
+
+| Key | | |
+|---|---|---|
+| `name` | text | Required. |
+| `class`, `background`, `species` | name | Required, from the rules data. |
+| `level` | number | Levels in `class`, 1 to 20. 1 when left out. |
+| `subclass` | name | Required once `level` reaches the class's subclass level (the level of its "… Subclass" feature; 3 in the SRD). |
+| `class_2`, `level_2`, `subclass_2` | | A second class, its levels and its subclass. Multiclassing needs 13 or more in the primary abilities of every class (Fighter: Strength or Dexterity). The class levels add up to at most 20. |
+| `class_3`, `level_3`, `subclass_3` | | A third class, the same way. |
+| `lineage` | name | Required when the species has lineages (an Elf's Drow, High Elf or Wood Elf Lineage). |
+| `size` | `small` or `medium` | Required when the species can be either. |
+| `abilities` | method | How the scores were made: `standard_array` (15, 14, 13, 12, 10, 8, one each), `point_buy` (8 to 15, at most 27 points), `rolled` (3 to 18) or `manual` (1 to 20). |
+| `str` `dex` `con` `int` `wis` `cha` | number | The scores before the background's increases. |
+| `plus_2`, `plus_1` | ability, abilities | The background's increases, among its three abilities: `plus_2` and one `plus_1`, or three `plus_1`. No score can go over 20. |
+| `skills` | names | The class's skill picks, not counting the background's skills. If the background already gives most of the class's options, any other skill can make up the count. |
+| `skills_2`, `skills_3` | names | The skill a later class gives when multiclassing into it (Bard, Ranger, Rogue in the SRD), from its list. |
+| `feats` | names | A feat for each level that grants one, in the order the classes and levels give them: the first class's levels, then the second's. Each from the category the level grants (Fighting Style, General, Epic Boon); Ability Score Improvement is a General feat. Prerequisites of level, ability scores and spellcasting are checked; a feat can be taken once unless it's repeatable. |
+| `improvements` | abilities | The ability each feat's increases go to, in feat order: two for Ability Score Improvement (the same ability twice for +2), one for a feat that raises one score. No score can go over 20, or 30 for an Epic Boon. |
+| `hp_method` | `fixed` or `rolled` | How hit points go up after level 1. `fixed` (the default) is half the die + 1 each level. |
+| `hp_rolls` | numbers | With `rolled`: one roll for each level after the first, in class order (the first class's dice, then the second's). |
+| `masteries` | names | Weapons to master, for classes with Weapon Mastery: as many as the class with the most allows at its level, from weapons with a mastery property that the character is trained with. |
+| `languages` | names | Two standard languages. Every character also knows Common, and any languages the species or background give. |
+| `class_equipment`, `background_equipment` | letter | The starting equipment option chosen (`A`, `B`…), when the rules data has [starting equipment](../data-format.md#starting_equipment). |
+| `equipment_picks` | names | One item for each choice in the chosen options, such as which Holy Symbol or Musical Instrument. |
+| `cantrips`, `spells` | names | For spellcasters: as many cantrips and prepared spells as the class has at its level, from the class's spell list, up to the highest spell level of its slots. |
+| `cantrips_2`, `spells_2`, `cantrips_3`, `spells_3` | names | The same for a second and third class, each counted as if it were the only class at its level. |
+| `player`, `alignment`, `deity`, `personality`, `ideals`, `bonds`, `flaws`, `appearance`, `backstory`, `notes` | text | Optional. |
+
+## What it works out
+
+- **Ability scores:** the base scores, the background's increases and the feats'. Each score's base and background increase are recorded, so the Abilities page's score origins check agrees, and shows the feats' increases as other changes.
+- **Hit points:** the first class's hit die plus the Constitution modifier at level 1; then, for each level, the fixed value or roll of that class's die plus the Constitution modifier (at least 1).
+- **Experience points:** the least for the character level.
+- **Proficiencies:** saving throws, armor, weapons and tools from the first class; the multiclass armor, weapons and tools of later classes; skills, tools and the origin feat from the background; languages; weapon masteries.
+- **Feats:** each one on the Features page, except Ability Score Improvement, which shows only in the scores.
+- **Species:** size and speed. Darkvision and traits come from the rules data on the sheet.
+- **Equipment:** the items and gold of the options chosen. Armor and a shield the class is trained in are worn (one suit of armor), and weapons are equipped, ready on the Combat page.
+- **Spells:** cantrips, and the level 1 spells, prepared.
+
+Everything stays editable on the sheet afterwards. Class features come from the rules data on the sheet. Spell slots, including a multiclass spellcaster's, are worked out by the sheet. Spells from feats (Magic Initiate's, for instance) aren't chosen here: add them on the Spells page.

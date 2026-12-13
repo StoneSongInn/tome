@@ -38,7 +38,7 @@ const SPLITS = [
   { page: "Data-format-species-and-backgrounds", title: "Species and backgrounds", starts: ["### `species` and `species_variant`"] },
   { page: "Data-format-feats", title: "Feats and optional features", starts: ["### `feat` and `optional_feature`"] },
   { page: "Data-format-spells", title: "Spells", starts: ["### `spell`"] },
-  { page: "Data-format-items", title: "Items and short kinds", starts: ["### `item`"] },
+  { page: "Data-format-items", title: "Items, equipment and short kinds", starts: ["### `item`"] },
   { page: "Data-format-checks", title: "Checks", starts: ["## Checks when files are chosen"] },
   { page: "Checking-data-files", title: "Checking data files", starts: ["## Checking data files"] },
 ];
@@ -128,7 +128,7 @@ function rewrite(from, page, text) {
 
 // The sidebar: every page, in reading order.
 const NAV = [
-  ["Using Tome", ["Home", "Getting-started", "Files-and-history", "Rules-data"]],
+  ["Using Tome", ["Home", "Getting-started", "Character-creation", "Making-sheets", "Files-and-history", "Rules-data"]],
   ["The sheet", ["The-sheet", "Search", "Phone", "Building-a-character", "Combat", "Active-effects", "Conditions", "Roll-odds",
     "Spells", "Rests-and-resources", "Money-and-inventory", "Session-journal", "Ask", "What-if"]],
   ["Rules data format", SPLITS.map((s) => s.page)],

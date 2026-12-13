@@ -217,6 +217,10 @@ function schema() {
         ...Object.fromEntries(fields.map((f) => [f.name, value(f)])),
       },
     };
+    if (kind === "starting_equipment") { // one owner, one thing
+      $defs[kind].allOf = [{ oneOf: [{ required: ["class"] }, { required: ["background"] }] },
+        { oneOf: Rules.spec.EQUIPMENT_THING.map((k) => ({ required: [k] })) }];
+    }
   }
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",
