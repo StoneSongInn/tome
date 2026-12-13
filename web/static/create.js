@@ -223,20 +223,13 @@ const Create = (() => {
   }
 
   // ---------------------------------------------------------------- checks
-  // check returns the problems with the choices; when there are none it
-  // also returns the character.
-  function check(choices, built, { id, now } = {}) {
-    const problems = [];
-    const bad = (msg) => problems.push(msg);
-    if (!isObject(choices)) return { problems: ["the choices aren't a JSON object"] };
-    const ix = index(built);
-    if (!ix.ref.classes?.length) return { problems: ["the rules data has no classes: choose rules data files first"] };
-
-    // Keys and types.
+  // The choices with known keys of the right types, values trimmed; empty
+  // values count as left out. Problems go to bad.
+  function readKeys(choices, fields, bad) {
     const c = {};
     for (const [k, v] of Object.entries(choices)) {
-      const type = FIELDS[k];
-      if (!type) { bad(`unknown choice ${k}${meant(k, Object.keys(FIELDS).filter((f) => !(f in choices)))}`); continue; }
+      const type = fields[k];
+      if (!type) { bad(`unknown choice ${k}${meant(k, Object.keys(fields).filter((f) => !(f in choices)))}`); continue; }
       if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) continue;
       if (type === "string" && typeof v !== "string") bad(`${k}: want text, not ${JSON.stringify(v)}`);
       else if (type === "int" && !Number.isInteger(v)) bad(`${k}: want a whole number, not ${JSON.stringify(v)}`);
@@ -244,14 +237,19 @@ const Create = (() => {
       else if (type === "ints" && !(Array.isArray(v) && v.every((x) => Number.isInteger(x)))) bad(`${k}: want a list of whole numbers, like [6, 4]`);
       else c[k] = typeof v === "string" ? v.trim() : v;
     }
-    const pick = (k, list, what) => { // a name from a list, as the list writes it
+    return c;
+  }
+
+  // Choosing from lists: pick is one name, picks a list of names each once,
+  // exactly n of them (or all, if the rules data has fewer; null for any
+  // number). Both return the names as the list writes them.
+  function chooser(c, bad) {
+    const pick = (k, list, what) => {
       if (c[k] === undefined) { bad(`${k}: choose ${what}${list.length ? ` (${list.slice(0, 12).join(", ")}${list.length > 12 ? ", …" : ""})` : ""}`); return null; }
       const found = list.find((x) => same(x, c[k]));
       if (!found) bad(`${k}: ${quote(c[k])} isn't ${what} in the rules data${meant(c[k], list)}`);
       return found ?? null;
     };
-    // A list of names from a list, each once, exactly n of them (or all of
-    // them, if the rules data has fewer).
     const picks = (k, from, n, what) => {
       if (n !== null) n = Math.min(n, from.length);
       const got = c[k] || [];
@@ -265,6 +263,20 @@ const Create = (() => {
       if (n !== null && got.length !== n) bad(`${k}: choose ${n} ${n === 1 ? what : plural(what)}; you chose ${got.length}`);
       return out;
     };
+    return { pick, picks };
+  }
+
+  // check returns the problems with the choices; when there are none it
+  // also returns the character.
+  function check(choices, built, { id, now } = {}) {
+    const problems = [];
+    const bad = (msg) => problems.push(msg);
+    if (!isObject(choices)) return { problems: ["the choices aren't a JSON object"] };
+    const ix = index(built);
+    if (!ix.ref.classes?.length) return { problems: ["the rules data has no classes: choose rules data files first"] };
+
+    const c = readKeys(choices, FIELDS, bad);
+    const { pick, picks } = chooser(c, bad);
     if (!c.name) bad("name: give the character a name");
 
     const o = options(built);
@@ -569,6 +581,215 @@ const Create = (() => {
     return r.character;
   }
 
+  // ---------------------------------------------------------------- levelling up
+  const LEVEL_FIELDS = {
+    class: "string", subclass: "string", hp_method: "string", hp_roll: "int", feat: "string", improvements: "strings",
+    cantrips: "strings", spells: "strings", masteries: "strings", skill: "strings",
+  };
+  const featName = (name) => String(name).replace(/ \(.*\)$/, ""); // "Magic Initiate (Cleric)" -> "Magic Initiate"
+
+  // What the next level in a class brings a character: the choices it
+  // needs, and what to choose from. className is a class the character
+  // has, or a new one. Returns null when the class isn't in the rules data.
+  function levelOptions(character, built, className) {
+    const ix = index(built), o = options(built);
+    const ref = ix.cls(className);
+    if (!ref) return null;
+    const classes = (character.classes || []).filter((x) => x.class);
+    const mine = classes.find((x) => same(x.class, ref.name));
+    const level = (mine?.level || 0) + 1;
+    const total = classes.reduce((n, x) => n + (Number(x.level) || 0), 0) + 1;
+    const scores = Object.fromEntries(ABILITIES.map((a) => [a, Number(character[a]) || 0]));
+    const out = { class: ref.name, level, total, isNew: !mine, hitDie: ref.hit_die, problems: [] };
+    if (total > 20) out.problems.push(`class: the character is already level ${total - 1}; 20 is the most`);
+    if (level > 20) out.problems.push(`class: ${ref.name} is already level 20`);
+
+    // A new class: the multiclassing prerequisite, for it and every class the character has.
+    if (!mine && classes.length) {
+      out.prerequisites = [...classes.map((x) => ix.cls(x.class)).filter(Boolean), ref].map((c) => {
+        const need = c.primary_abilities || [];
+        const ok = !need.length || (c.primary_either ? need.some((a) => scores[a] >= 13) : need.every((a) => scores[a] >= 13));
+        return { class: c.name, need, either: !!c.primary_either, ok };
+      });
+      for (const p of out.prerequisites.filter((x) => !x.ok)) {
+        out.problems.push(`class: multiclassing needs ${p.need.map((a) => a.toUpperCase()).join(p.either ? " or " : " and ")} 13 or higher for ${p.class}`);
+      }
+    }
+
+    // Subclass, when this level reaches it and there's none yet.
+    const at = subclassLevel(ix, ref);
+    out.subclasses = level >= at && !mine?.subclass && ref.subclasses?.length ? ref.subclasses.map((s) => s.name) : [];
+    out.subclassTitle = ref.subclass_title || "Subclass";
+
+    // A feat this level grants.
+    const grant = (ref.feat_grants || []).find((g) => g.level === level);
+    if (grant) {
+      const taken = (character.features || []).map((f) => featName(f.name));
+      out.feat = {
+        category: grant.category, categoryName: FEAT_NAME[grant.category] || grant.category,
+        from: o.feats(grant.category).filter((n) => ix.feat(n)?.repeatable || !taken.some((t) => same(t, n))),
+      };
+    }
+
+    // Spells: what the class's counts grow by, from the spells not yet known for it.
+    const before = mine ? o.spells(ref.name, level - 1) : { cantrips: 0, prepared: 0 };
+    const now = o.spells(ref.name, level);
+    const known = (character.spells || []).filter((s) => same(s.class || "", ref.name)).map((s) => s.name);
+    const fresh = (list) => list.filter((n) => !known.some((k) => same(k, n)));
+    const cantripFrom = fresh(now.cantripList), spellFrom = fresh(now.spellList);
+    out.cantrips = { count: Math.min(Math.max(0, now.cantrips - before.cantrips), cantripFrom.length), from: cantripFrom };
+    out.spells = { count: Math.min(Math.max(0, now.prepared - before.prepared), spellFrom.length), from: spellFrom, maxSpell: now.maxSpell };
+
+    // Weapon Mastery: what the count grows by, from weapons not mastered yet.
+    const list = (extra) => classes.map((x) => ({ class: x.class, level: same(x.class, ref.name) ? level : Number(x.level) || 1 })).concat(extra);
+    const mBefore = o.masteries(classes.map((x) => ({ class: x.class, level: Number(x.level) || 1 })));
+    const mAfter = o.masteries(list(mine ? [] : [{ class: ref.name, level }]));
+    const mastered = (character.proficiencies || []).filter((p) => p.kind === "mastery").map((p) => p.name);
+    const masteryFrom = mAfter.from.filter((n) => !mastered.some((m) => same(m, n)));
+    out.masteries = { count: Math.min(Math.max(0, mAfter.count - mBefore.count), masteryFrom.length), from: masteryFrom };
+
+    // A new class's multiclass skill.
+    const skills = (character.skills || []).map((s) => s.skill);
+    out.skill = !mine && classes.length ? o.multiclassSkills(ref.name, skills) : { count: 0, from: [] };
+    // A character's first class: the whole class (level 1 isn't a level up).
+    if (!classes.length) out.problems.push("class: the character has no class yet: make it with Make a character…, or choose its class on the sheet");
+    return out;
+  }
+
+  // One more level for a character. Returns {problems} or {problems: [],
+  // character, changes}; the character given isn't changed.
+  function levelUp(character, choices, built) {
+    const problems = [];
+    const bad = (msg) => problems.push(msg);
+    if (!isObject(choices)) return { problems: ["the choices aren't a JSON object"] };
+    const ix = index(built), o = options(built);
+    if (!ix.ref.classes?.length) return { problems: ["the rules data has no classes: choose rules data files first"] };
+    const c = readKeys(choices, LEVEL_FIELDS, bad);
+    const { pick, picks } = chooser(c, bad);
+    const className = pick("class", o.classes, "a class");
+    if (!className) return { problems };
+    const lv = levelOptions(character, built, className);
+    problems.push(...lv.problems);
+    if (lv.problems.length) return { problems };
+    const ref = ix.cls(className);
+    const scores = Object.fromEntries(ABILITIES.map((a) => [a, Number(character[a]) || 0]));
+
+    let subclass = null;
+    if (lv.subclasses.length) {
+      if (c.subclass === undefined) bad(`subclass: ${className} ${lv.level} gains its ${lv.subclassTitle}: choose one (${lv.subclasses.join(", ")})`);
+      else {
+        const found = (ref.subclasses || []).find((x) => same(x.name, c.subclass) || same(x.short_name, c.subclass));
+        if (!found) bad(`subclass: ${quote(c.subclass)} isn't a ${className} subclass in the rules data${meant(c.subclass, lv.subclasses)}`);
+        else subclass = found;
+      }
+    } else if (c.subclass !== undefined) bad(`subclass: ${className} ${lv.level} doesn't gain a subclass`);
+
+    // The feat, and its increases.
+    let feat = null;
+    const raised = { ...scores };
+    if (lv.feat) {
+      if (c.feat === undefined) bad(`feat: ${className} ${lv.level} grants a ${lv.feat.categoryName} feat: choose one (${lv.feat.from.slice(0, 12).join(", ")})`);
+      else {
+        const all = o.feats(lv.feat.category);
+        const name = all.find((n) => same(n, c.feat));
+        if (!name) bad(`feat: ${quote(c.feat)} isn't a ${lv.feat.categoryName} feat${meant(c.feat, all)}`);
+        else if (!lv.feat.from.includes(name)) bad(`feat: the character already has ${name}, and it can only be taken once`);
+        else {
+          feat = ix.feat(name);
+          const casts = (character.classes || []).some((x) => ix.cls(x.class)?.spellcasting_ability) || !!ref.spellcasting_ability;
+          const missing = unmet(feat, { level: lv.total, scores, casts });
+          if (missing.length) bad(`feat: ${name} needs ${missing.join(" and ")}`);
+          const inc = increases(feat);
+          const got = c.improvements || [];
+          if (got.length !== inc.count) {
+            bad(inc.count ? `improvements: ${name} gives ${inc.count} increase${inc.count > 1 ? "s" : ""} of 1${inc.count > 1 ? " (name an ability twice for +2)" : ""}, from ${inc.from.join(", ")}: list ${inc.count}; you listed ${got.length}`
+              : `improvements: ${name} raises no ability: leave improvements out`);
+          }
+          const cap = lv.feat.category === "epic_boon" ? 30 : 20;
+          for (const a of got.slice(0, inc.count)) {
+            if (!inc.from.includes(a)) bad(`improvements: ${quote(a)} isn't an ability ${name} can raise (${inc.from.join(", ")})${meant(a, inc.from)}`);
+            else if (raised[a] + 1 > cap) bad(`improvements: ${name} would raise ${a} over ${cap}`);
+            else raised[a] += 1;
+          }
+        }
+      }
+    } else {
+      if (c.feat !== undefined) bad(`feat: ${className} ${lv.level} grants no feat`);
+      if (c.improvements !== undefined) bad("improvements: only with a feat that raises a score");
+    }
+
+    // Hit points, with the Constitution modifier after the feat's increases.
+    const method = c.hp_method ?? "fixed";
+    let roll = ref.hit_die / 2 + 1;
+    if (!HP_METHODS.includes(method)) bad(`hp_method: ${HP_METHODS.join(" or ")}${meant(method, HP_METHODS)}`);
+    else if (method === "rolled") {
+      if (c.hp_roll === undefined) bad(`hp_roll: roll a d${ref.hit_die} and give the result`);
+      else if (c.hp_roll < 1 || c.hp_roll > ref.hit_die) bad(`hp_roll: a d${ref.hit_die} rolls 1 to ${ref.hit_die}, not ${c.hp_roll}`);
+      else roll = c.hp_roll;
+    } else if (c.hp_roll !== undefined) bad("hp_roll: give it only with \"hp_method\": \"rolled\"");
+
+    const pickOrNone = (k, opt, what, none) => {
+      if (opt.count) return picks(k, opt.from, opt.count, what);
+      if (c[k] !== undefined) bad(`${k}: ${none}`);
+      return [];
+    };
+    const cantrips = pickOrNone("cantrips", lv.cantrips, `new ${className} cantrip`, `${className} ${lv.level} gains no cantrips`);
+    const spells = pickOrNone("spells", lv.spells, `new ${className} spell${lv.spells.maxSpell ? ` of level 1–${lv.spells.maxSpell}` : ""}`, `${className} ${lv.level} prepares no more spells`);
+    const masteries = pickOrNone("masteries", lv.masteries, "new weapon to master", "this level gives no more Weapon Mastery");
+    const skill = pickOrNone("skill", lv.skill, `${className} skill`, `multiclassing into ${className} gives no skill`);
+    if (problems.length) return { problems };
+
+    // ---------------------------------------------------------------- the levelled character
+    const next = JSON.parse(JSON.stringify(character));
+    const changes = [];
+    if (lv.isNew) {
+      next.classes.push({ class: className, subclass: subclass?.short_name || "", level: 1 });
+      changes.push(`${className} 1: a new class (character level ${lv.total})`);
+    } else {
+      const mine = next.classes.find((x) => same(x.class, className));
+      mine.level = lv.level;
+      if (subclass) mine.subclass = subclass.short_name;
+      changes.push(`${className} ${lv.level} (character level ${lv.total})`);
+    }
+    if (subclass) changes.push(`${lv.subclassTitle}: ${subclass.name}`);
+    for (const a of ABILITIES) next[a] = raised[a];
+    const gain = Math.max(1, roll + mod(raised.con));
+    // A higher Constitution modifier raises the hit points of every earlier level too.
+    const conGain = (mod(raised.con) - mod(scores.con)) * (lv.total - 1);
+    next.max_hp = (Number(next.max_hp) || 0) + gain + conGain;
+    next.current_hp = (Number(next.current_hp) || 0) + gain + conGain;
+    changes.push(`Hit points +${gain + conGain}${conGain ? ` (${gain} for the level, ${conGain} for the higher Constitution)` : method === "rolled" ? ` (rolled ${roll})` : ""}`);
+    if ((Number(next.xp) || 0) < XP[lv.total - 1]) next.xp = XP[lv.total - 1];
+    if (feat) {
+      const ups = ABILITIES.filter((a) => raised[a] !== scores[a]).map((a) => `${a.toUpperCase()} ${scores[a]} → ${raised[a]}`);
+      const asi = lv.feat.category === "general" && feat.repeatable && increases(feat).count;
+      if (!asi) next.features.push({ name: feat.name, source: "feat", text: ix.refs[`feats/${feat.name.toLowerCase()}`]?.text ?? "" });
+      changes.push(`${feat.name}${ups.length ? `: ${ups.join(", ")}` : ""}`);
+    }
+    const prof = (kind, name) => {
+      if (next.proficiencies.some((p) => p.kind === kind && same(p.name, name))) return false;
+      next.proficiencies.push({ kind, name });
+      return true;
+    };
+    if (lv.isNew) {
+      const added = [
+        ...(ref.multiclass_armor || []).map((a) => (prof("armor", capital(a)) ? `${capital(a)} armor` : null)),
+        ...(ref.multiclass_weapons || []).map((w) => (prof("weapon", capital(w)) ? `${capital(w)} weapons` : null)),
+        ...(ref.multiclass_tools || []).map((t) => (prof("tool", t) ? t : null)),
+      ].filter(Boolean);
+      if (added.length) changes.push(`Training: ${added.join(", ")}`);
+    }
+    for (const s of skill) next.skills.push({ skill: ix.skill(s)?.name || s, expertise: false });
+    if (skill.length) changes.push(`Skill: ${skill.join(", ")}`);
+    for (const m of masteries) prof("mastery", m);
+    if (masteries.length) changes.push(`Weapon Mastery: ${masteries.join(", ")}`);
+    for (const n of cantrips) next.spells.push({ name: n, class: className, prepared: false, always_prepared: false, notes: "" });
+    for (const n of spells) next.spells.push({ name: n, class: className, prepared: true, always_prepared: false, notes: "" });
+    if (cantrips.length) changes.push(`Cantrips: ${cantrips.join(", ")}`);
+    if (spells.length) changes.push(`Spells: ${spells.join(", ")}`);
+    return { problems: [], character: next, changes };
+  }
+
   // ---------------------------------------------------------------- example
   // Choices for a class at a level that pass: the first of everything, the
   // standard array in the class's order of need, option A, and Ability
@@ -630,7 +851,7 @@ const Create = (() => {
     return choices;
   }
 
-  return { problems, character, options, example, ChoiceError, FIELDS, METHODS, HP_METHODS, STANDARD_ARRAY, POINT_COST, POINTS, XP };
+  return { problems, character, options, example, levelOptions, levelUp, ChoiceError, FIELDS, METHODS, HP_METHODS, STANDARD_ARRAY, POINT_COST, POINTS, XP };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Create;
