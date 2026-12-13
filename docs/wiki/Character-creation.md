@@ -107,3 +107,19 @@ The same Fighter at level 5, with two levels of Rogue (character level 7):
 To take the character higher later, use **Level up…** on the sheet: see [Levelling up](Levelling-up.md).
 
 Everything stays editable on the sheet afterwards. Class features come from the rules data on the sheet. Spell slots, including a multiclass spellcaster's, are worked out by the sheet. The free cast of a feat's spell is offered on the Resources page, to add with one click.
+
+## Checking a sheet against its choices
+
+Everything on the sheet can be edited, which is how magic items, DM rulings and mistakes all get in. **Check…**, by **Level up…** on the Character page, makes the character again from the choices it keeps and lists where the sheet differs:
+
+- species, lineage, size and background; classes, subclasses and levels;
+- ability scores, maximum HP and speed;
+- saving throws, skills (not Expertise, which you mark on the sheet), armor, weapons, tools, languages and weapon masteries;
+- feats: one the choices give that's gone, or a feat from the rules data that they don't give (features of your own aren't counted);
+- limited uses: one that's gone, or a different maximum.
+
+Each line says what the sheet has and what the choices give, such as "Strength: 19 on the sheet; the choices give 17." A difference isn't always wrong. A Belt of Giant Strength or the DM may explain it, so the check only lists differences and changes nothing.
+
+Hit points, items, money, spells and conditions aren't checked, because they change in play: prepared spells and a spellbook change, and so does what you carry.
+
+Only a character made in the wizard or from a choices file can be checked, with its later levels taken with **Level up…**. A level added by editing the class level isn't in the choices, so it shows as a difference in the classes. If the rules data has changed since, or homebrew it used isn't loaded, the check says which choices no longer pass.

@@ -753,6 +753,8 @@ function renderClasses() {
 function renderClassLine() {
   const lvBtn = $("#btn-level-up");
   if (lvBtn) lvBtn.hidden = !state.classes.some((c) => c.class) || totalLevel() >= 20;
+  const checkBtn = $("#btn-check-choices");
+  if (checkBtn) checkBtn.hidden = !state.classes.some((c) => c.class);
   const parts = state.classes.filter((c) => c.class).map((c) => {
     const sub = subclassRef(c);
     return `${c.class} ${c.level}${sub ? ` (${sub.short_name})` : ""}`;
@@ -5320,6 +5322,7 @@ function init() {
   $("#btn-heal").addEventListener("click", () => changeHP("heal"));
   $("#hp-amount").addEventListener("keydown", (e) => { if (e.key === "Enter") changeHP(e.shiftKey ? "heal" : "damage"); });
   $("#btn-level-up").addEventListener("click", () => openLevelUp());
+  $("#btn-check-choices").addEventListener("click", () => openCheckChoices());
   $("#btn-add-class").addEventListener("click", () => {
     state.classes.push({ class: "", subclass: "", level: 1 });
     markDirty(); renderClasses();
