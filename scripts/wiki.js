@@ -16,6 +16,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { rewriteLinks } = require("./md-links.js");
 
 const root = path.join(__dirname, "..");
 const out = path.resolve(process.argv[2] || path.join(root, "build", "wiki"));
@@ -119,12 +120,8 @@ function target(from, page, href) {
   return blob(resolved) + (anchor ? `#${anchor}` : "");
 }
 
-// Links outside code: [text](target), ![alt](target) and <img src="target">.
-function rewrite(from, page, text) {
-  return text.split(/(```[\s\S]*?```|`[^`\n]*`)/).map((part, i) => (i % 2 ? part : part
-    .replace(/(!?\[[^\]]*\]\()([^)\s]+)(\))/g, (_, open, href, close) => open + target(from, page, href) + close)
-    .replace(/(<img [^>]*src=")([^"]+)(")/g, (_, open, href, close) => open + target(from, page, href) + close))).join("");
-}
+// Links outside code (scripts/md-links.js), each rewritten and checked.
+const rewrite = (from, page, text) => rewriteLinks(text, (href) => target(from, page, href));
 
 // The sidebar: every page, in reading order.
 const NAV = [
