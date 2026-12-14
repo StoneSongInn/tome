@@ -24,8 +24,12 @@ Only material from the System Reference Document 5.2.1:
 
 It was generated once, on 2026-12-08, by a script that isn't kept: the data's source is the SRD, and SRD data is now maintained in [srd-data](https://github.com/StoneSongInn/srd-data). Any replacement must likewise contain only SRD 5.2.1 material.
 
+## Shared character cases
+
+`characters-srd52.json` is a copy of [stonesong-sdk](https://github.com/StoneSongInn/stonesong-sdk)'s `spec/conformance/characters/srd52.json`: characters, and every number their sheets should show. `tests/browser/test_shared_cases.py` checks the sheet against it, and scribe runs the same cases. Don't edit the copy. Change the case there, then copy the file again.
+
 ## License and attribution
 
-This file includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+These files include material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
-The file's first record (`"kind": "source"`) carries the same attribution, so it appears on any sheet that uses it. The changes made: the material was converted into Tome's data format, split into one record per entry, and some text was removed (see above). Tome's MIT license doesn't cover this file.
+The rules data's first record (`"kind": "source"`) carries the same attribution, so it appears on any sheet that uses it. The changes made: the material was converted into Tome's data format, split into one record per entry, and some text was removed (see above). Tome's MIT license doesn't cover these files.
