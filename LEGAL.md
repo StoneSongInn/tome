@@ -3,7 +3,7 @@
 **Summary:**
 - Tome is a free, non-commercial, independent fan tool for tabletop play.
 - It is **not** affiliated with, endorsed, sponsored or approved by Wizards of the Coast LLC.
-- Tome **contains no game rules content**. It loads rules from data files its user provides. Each file's license governs that data, and Tome shows each file's attribution.
+- Tome's **rules come from data files**: ones its user chooses, or ones a copy of Tome was built with. Each file's license governs that data, and Tome shows each file's attribution. The code itself holds only a few tables and short summaries from the SRD 5.2.1 ([section 2](#2-srd-521-material)).
 - The project's source code is under the MIT License (see [LICENSE](LICENSE)). That license doesn't cover any rules data.
 - It is a **personal project**. Any views or opinions in it are the author's own (see [section 5](#5-personal-project)).
 
@@ -13,20 +13,22 @@ This notice describes the project accurately and in good faith; it is not legal 
 
 ## 1. Rules data
 
-Tome's code has no rules built in: no spells, classes, items or rules text. The user chooses rules data files in Tome's format ([docs/data-format.md](docs/data-format.md)) from their own computer. Tome downloads nothing and sends nothing anywhere.
+Spells, classes, items and rules text come from rules data files in Tome's format ([docs/data-format.md](docs/data-format.md)). The user chooses them from their own computer, or they are already in a copy of Tome built with them (`scripts/build.js --rules`). Tome downloads nothing and sends nothing anywhere.
 
 - **The data's license is the data's own.** Whoever makes or provides a data file is responsible for having the right to its contents. Tome makes no claim about any data file.
 - **Attribution travels with the data.** Every data file starts with a `source` record naming its title, its license and any attribution that license requires. A sheet keeps it with the data and shows it in its footer.
+- **Copies built with rules data.** The data in such a copy stays under its own license, not Tome's, and the copy shows its attribution on the start screen and on every sheet that uses it. Only share a copy if the license of the data in it allows that.
 - **Sharing sheet files.** A sheet file contains the rules data it uses. If you share one, the data's license applies to it: leave its attribution in place.
 - **Your own content.** Text you type into a sheet (notes, journal entries, homebrew) is your own. If you copy rules text from a book you own into a sheet, keep that sheet for your own use.
 
-## 2. Test data (SRD 5.2.1)
+## 2. SRD 5.2.1 material
 
 The repository includes rules data for its tests: `tests/data/srd-5.2.1.jsonl`. It contains only material from the System Reference Document 5.2.1, which Wizards of the Coast released under the Creative Commons Attribution 4.0 International License (CC-BY-4.0). The attribution its Legal Information page requires:
 
 > This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 - **Changes made:** converted into Tome's data format, split into one record per entry, and text removed wherever a sentence could not be matched word for word to the official SRD 5.2.1 PDF. Details are in [tests/data/README.md](tests/data/README.md). None of these changes are endorsed by Wizards of the Coast.
+- **In the code:** `web/static/` also has some SRD 5.2.1 material written into it: how many uses certain features have, and short summaries of some spells, features and actions that change numbers on the sheet (Bless, Rage, Dodge). These are adapted from the SRD 5.2.1 under the same license and attribution.
 - **No other attribution:** as the SRD 5.2.1 asks, nothing in Tome credits Wizards of the Coast otherwise. The statements here that Tome is *not* affiliated with Wizards are disclaimers, not attribution.
 - **No warranty:** as Section 5 of CC-BY-4.0 states, the material is provided as-is.
 

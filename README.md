@@ -1,7 +1,7 @@
 # Tome
 
 > [!IMPORTANT]
-> **Tome is a free, non-commercial fan tool for personal use, not affiliated with, endorsed, sponsored or approved by Wizards of the Coast LLC.** It contains no game rules: it reads them from data files you provide, under those files' own licenses. Any views in it are my own, not those of any employer or organization. Details: [LEGAL.md](LEGAL.md).
+> **Tome is a free, non-commercial fan tool for personal use, not affiliated with, endorsed, sponsored or approved by Wizards of the Coast LLC.** Spells, classes, items and other rules come from data files, under those files' own licenses. Any views in it are my own, not those of any employer or organization. Details: [LEGAL.md](LEGAL.md).
 
 A 5E-compatible character sheet that does the bookkeeping for you, in **one HTML file**. Open it in a browser, choose your rules data, make a character and save: the file you save holds the character, its rules data and its history. No server, no install, no account, and nothing leaves your computer.
 
@@ -16,7 +16,7 @@ A 5E-compatible character sheet that does the bookkeeping for you, in **one HTML
 ## Quick start
 
 1. Download `tome.html` from the [latest release](https://github.com/StoneSongInn/tome/releases/latest), or build it with `node scripts/build.js`.
-2. Open it, choose rules data (to try it, [`tests/data/srd-5.2.1.jsonl`](tests/data/srd-5.2.1.jsonl)), type a name and press **Make a character…**: the wizard takes you through class and level (1 to 20, multiclassing included), origin, scores, feats, skills, equipment and spells.
+2. Open it and choose rules data (to try it, [`tests/data/srd-5.2.1.jsonl`](tests/data/srd-5.2.1.jsonl)) unless your copy came with some. Type a name and press **Make a character…**: the wizard takes you through class and level (1 to 20, multiclassing included), origin, scores, feats, skills, equipment and spells.
 3. Press **Save**. That file is your character: open it next time.
 
 Later, **Level up…** on the sheet takes the character a level higher with the same checks.
@@ -33,6 +33,7 @@ Tome reads rules from `.jsonl` or `.json` files in its [data format](docs/data-f
 
 ```sh
 make build    # dist/tome.html (Node, no dependencies)
+make build RULES=tests/data/srd-5.2.1.jsonl   # the same, with the SRD in it
 make test     # unit tests, then browser tests (needs uv and Chromium)
 make lint
 ```

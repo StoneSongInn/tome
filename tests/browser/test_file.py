@@ -2,7 +2,10 @@
 save into themselves and open again with their history."""
 
 import json
+import subprocess
 from pathlib import Path
+
+import pytest
 
 from conftest import ROOT, RULES, embed, open_sheet, page_data, settled, text
 
@@ -74,7 +77,7 @@ def test_open_an_older_sheet_and_save_it_back(page, blank, tmp_path):
     page.click("#start-open")
     page.wait_for_selector(".layout:not([hidden])")
     assert page.evaluate("state.name") == "Old Friend"
-    assert "now uses the files you picked" in page.inner_text(".toast")
+    assert "now uses the rules data chosen here" in page.inner_text(".toast")
 
     # Saving writes this version of Tome, with the character, into the opened file.
     page.click("#btn-save")
@@ -195,3 +198,86 @@ def test_opening_a_tampered_sheet_from_the_start_screen_is_refused(page, blank, 
     page.click("#start-open")
     page.wait_for_function("() => document.querySelector('#toast').textContent.includes('unknown kind')")
     assert page.is_visible("#start") and page.is_hidden(".layout")
+
+
+# ---------------------------------------------------------------- rules data built in
+
+@pytest.fixture(scope="module")
+def seeded(tmp_path_factory):
+    """tome.html built with the SRD test data in it (build.js --rules)."""
+    out = tmp_path_factory.mktemp("seeded") / "tome.html"
+    subprocess.run(["node", "scripts/build.js", "--rules", str(RULES), str(out)], cwd=ROOT, check=True, capture_output=True)
+    return out
+
+
+def start_blank_sheet(page):
+    page.fill("#start-name", "Mira Thornfield")
+    page.click("#start-create")
+    page.wait_for_selector(".layout:not([hidden])")
+
+
+def test_built_in_rules_need_no_files(page, context, errors, seeded, tmp_path):
+    page.goto(seeded.as_uri())
+    assert "SRD 5.2.1" in text(page, ".rules-keep") and page.is_checked(".rules-keep input")
+    assert "System Reference Document 5.2.1" in text(page, "#attribution")  # its license's notice, from the start
+    page.click("#start-wizard")
+    page.wait_for_selector("#wizard label.wiz-choice:has(b:text-is('Fighter'))")
+    page.click("#wiz-cancel")
+    start_blank_sheet(page)
+    page.click("#btn-save")
+    settled(page)
+    again = reopen(context, errors, tmp_path, page.evaluate("window.__saves")[-1]["text"])
+    assert again.evaluate("REF.classes.length") == 12
+
+
+def test_add_files_to_the_built_in_rules(page, seeded):
+    page.goto(seeded.as_uri())
+    page.set_input_files("#start-rules", str(HOMEBREW))
+    page.wait_for_selector("#start-rules-status .rules-sources")
+    status = text(page, "#start-rules-status")
+    assert "SRD 5.2.1" in status and "Example homebrew" in status
+    # Unticked, only the files are used.
+    page.uncheck(".rules-keep input")
+    page.wait_for_function("() => !document.querySelector('#start-rules-status').innerText.includes('SRD')")
+    start_blank_sheet(page)
+    assert page.evaluate("REF.classes.map(c => c.name)") == ["Lampwarden"]
+    assert "System Reference Document" not in text(page, "#attribution")
+
+
+def test_a_sheet_can_leave_the_built_in_rules_out(page, seeded):
+    page.goto(seeded.as_uri())
+    page.uncheck(".rules-keep input")
+    page.click("#start-wizard")
+    assert "Choose rules data files first" in page.inner_text(".toast")
+    start_blank_sheet(page)
+    assert page.evaluate("REF.empty") is True
+    page.click("#btn-save")
+    settled(page)
+    assert page_data(page.evaluate("window.__saves")[-1]["text"], "rules-data") is None
+
+
+def test_files_that_repeat_the_built_in_rules(page, seeded):
+    page.goto(seeded.as_uri())
+    page.set_input_files("#start-rules", str(RULES))
+    page.wait_for_selector("#start-rules-status .rules-problems")
+    status = text(page, "#start-rules-status")
+    assert "1 problem in the data" in status and "Untick it to use the files without it" in status
+    page.uncheck(".rules-keep input")
+    page.wait_for_selector("#start-rules-status .rules-sources")
+    start_blank_sheet(page)
+    assert page.evaluate("REF.classes.length") == 12
+
+
+def test_keep_a_sheets_rules_and_add_files(sheet, page, tome):
+    sheet()
+    page.click("#btn-more") if page.is_visible("#btn-more") else None
+    page.click("#btn-rules")
+    page.set_input_files("#rules-files", str(HOMEBREW))
+    page.wait_for_selector("#rules-use")
+    assert "class: Paladin" in text(page, "#rules-dialog")  # replaced unless it's kept
+    page.check("#rules-dialog .rules-keep input")
+    page.wait_for_function("() => !document.querySelector('#rules-dialog').innerText.includes('class: Paladin')")
+    page.click("#rules-use")
+    assert page.evaluate("REF.classes.length") == 13
+    settled(page)
+    assert [s["title"] for s in page_data(tome.saved(page), "rules-data")["sources"]] == ["SRD 5.2.1", "Example homebrew"]

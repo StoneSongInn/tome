@@ -1,4 +1,5 @@
 # make build          dist/tome.html: the whole of Tome in one file
+# make build RULES=tests/data/srd-5.2.1.jsonl   the same, with rules data in it
 # make test           the JS unit tests (node), then the browser tests
 # make test-js        the JS unit tests: the data loader, history, fuzzy matching
 # make test-browser   the browser tests (Playwright); needs uv and Chromium.
@@ -11,7 +12,7 @@
 .PHONY: build test test-js test-browser lint
 
 build:
-	node scripts/build.js
+	node scripts/build.js $(foreach f,$(RULES),--rules $(f))
 
 test-js:
 	node --test tests/js/*.test.js

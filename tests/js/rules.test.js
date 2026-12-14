@@ -329,3 +329,23 @@ test("unarmored_no_shield goes with unarmored_ac", () => {
   const monk = Rules.build(Rules.load([file("tests/data/srd-5.2.1.jsonl")])).offline.class_features.find((x) => x.class === "Monk" && x.name === "Unarmored Defense");
   assert.deepEqual([monk.unarmored_ac, monk.unarmored_no_shield], ["wis", true]);
 });
+
+test("add loads files together with rules data loaded before", () => {
+  const srd = Rules.load([file("tests/data/srd-5.2.1.jsonl")]);
+  const both = Rules.add(srd, [file("examples/homebrew.jsonl")]);
+  const atOnce = Rules.load([file("tests/data/srd-5.2.1.jsonl"), file("examples/homebrew.jsonl")]);
+  assert.deepEqual(both.sources, atOnce.sources);
+  assert.deepEqual(Rules.build(both), Rules.build(atOnce), "the same rules as loading all the files at once");
+  // References work across them, and every check still applies.
+  const extra = (...lines) => [{ name: "mine.jsonl", data: ['{"kind":"source","title":"Mine","license":"none"}', ...lines].join("\n") }];
+  assert.equal(Rules.add(srd, extra('{"kind":"spell","name":"Ember Veil","level":1,"classes":["Wizard"]}')).sources[1].title, "Mine");
+  assert.throws(() => Rules.add(srd, extra('{"kind":"spell","name":"Fire Bolt","level":0}')), /"Fire Bolt" is already defined at srd-5\.2\.1\.jsonl/);
+});
+
+test("only keeps some of the sources, with their records", () => {
+  const srd = Rules.load([file("tests/data/srd-5.2.1.jsonl")]);
+  const both = Rules.load([file("tests/data/srd-5.2.1.jsonl"), file("examples/homebrew.jsonl")]);
+  assert.deepEqual(Rules.only(both, (s) => s.title === "SRD 5.2.1"), srd);
+  assert.equal(Rules.only(both, () => false), null);
+  assert.equal(Rules.only(null, () => true), null);
+});
