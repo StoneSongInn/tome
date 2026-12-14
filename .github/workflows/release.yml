@@ -1,6 +1,6 @@
 # Pushing a tag like v1.2.0 (on main) runs the tests, then builds and
 # publishes a GitHub release with tome.html (with the SRD rules data that
-# release-rules.json pins) and tome-no-rules.html.
+# release-rules.json pins), tome-no-rules.html and their SHA-256 sums.
 name: Release
 
 on:
@@ -13,34 +13,11 @@ permissions:
 jobs:
   release:
     name: release
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
     permissions:
       contents: write # creates the release
-    env:
-      TOME_CHROMIUM: playwright
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          package-manager-cache: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-      - name: Unit tests
-        run: node --test tests/js/*.test.js
-      - name: Browser tests
-        run: |
-          uv run --no-project --with-requirements tests/browser/requirements.txt playwright install --with-deps chromium
-          uv run --no-project --with-requirements tests/browser/requirements.txt pytest tests/browser -q
-      - name: Build
-        run: node scripts/release.js
-      - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-          REPO: ${{ github.repository }}
-        run: gh release create "$TAG" dist/tome.html dist/tome-no-rules.html --repo "$REPO" --title "Tome $TAG" --generate-notes --verify-tag
+    uses: StoneSongInn/workflows/.github/workflows/release.yml@2a649fad0ae8b34c3036a75ed103d28a1e688042 # v0.1.0
+    with:
+      title: Tome
+      targets: test-js ci-browser release
+      node: "24"
+      uv: true

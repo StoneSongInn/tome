@@ -36,6 +36,8 @@ make build RULES=tests/data/srd-5.2.1.jsonl   # with rules data in it
 make release         # what a release publishes (downloads the SRD data once)
 make test            # the unit tests (node), then the browser tests
 make test-browser ARGS="-k history"
+make ci-browser      # the same in Playwright's own Chromium, installing it first
+make wiki            # this wiki's pages, in build/wiki
 make lint            # node --check, ruff (needs uv), and ESLint when npx is installed
 ```
 
