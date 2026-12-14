@@ -1,44 +1,43 @@
 "use strict";
-// scripts/release.js, without going online: a data: URL stands in for the download.
+// scripts/release.js, without going online: a function stands in for fetch.
 
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const Rules = require("../../web/static/rules.js");
 const SheetFile = require("../../web/static/sheetfile.js");
-const { fetchRules, checkPage } = require("../../scripts/release.js");
+const { rulesURL, fetchRules, checkPage } = require("../../scripts/release.js");
 
 const root = path.join(__dirname, "../..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
-const pinFor = (text, sha256 = crypto.createHash("sha256").update(text).digest("hex")) =>
-  ({ name: "rules.jsonl", url: `data:text/plain;base64,${Buffer.from(text).toString("base64")}`, sha256 });
-
-function folder(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tome-release-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  return dir;
-}
+const sha256 = (text) => crypto.createHash("sha256").update(text).digest("hex");
+const pin = { name: "rules.jsonl", version: "v1.2.3", sha256: sha256("the data") };
 
 test("the pin names one version of the data, by its hash", () => {
-  const pin = JSON.parse(read("release-rules.json"));
-  assert.match(pin.sha256, /^[0-9a-f]{64}$/);
-  assert.equal(pin.url, `https://github.com/StoneSongInn/srd-data/releases/download/${pin.version}/${pin.name}`);
+  const real = JSON.parse(read("release-rules.json"));
+  assert.deepEqual(Object.keys(real), ["name", "version", "sha256"]);
+  assert.match(real.sha256, /^[0-9a-f]{64}$/);
+  assert.equal(rulesURL(real), `https://github.com/StoneSongInn/srd-data/releases/download/${real.version}/${real.name}`);
 });
 
-test("the data is kept only if its hash is the pinned one", async (t) => {
-  const dir = folder(t);
-  await assert.rejects(fetchRules(pinFor("changed", "0".repeat(64)), dir), /isn't the file release-rules\.json names/);
-  assert.deepEqual(fs.readdirSync(dir), []);
-  const file = await fetchRules(pinFor("the data"), dir);
-  assert.equal(fs.readFileSync(file, "utf8"), "the data");
-  // Already there: not downloaded again. Damaged: downloaded again.
-  await fetchRules({ ...pinFor("the data"), url: "data:broken" }, dir);
-  fs.writeFileSync(file, "damaged");
-  await fetchRules(pinFor("the data"), dir);
-  assert.equal(fs.readFileSync(file, "utf8"), "the data");
+test("the pin can't name anything but a file of an srd-data release", () => {
+  for (const version of ["latest", "v1.0", "v1.0.0/../../../../other/releases/download/v1.0.0", "https://example.com/", undefined]) {
+    assert.throws(() => rulesURL({ ...pin, version }), /version .* isn't like/);
+  }
+  for (const name of ["../x.jsonl", "a/b.jsonl", "rules.html", "x.jsonl?y", ".jsonl", undefined]) {
+    assert.throws(() => rulesURL({ ...pin, name }), /isn't a \.jsonl file name/);
+  }
+});
+
+test("the data is used only if its hash is the pinned one", async () => {
+  const asked = [];
+  const serve = (text, init) => async (url) => { asked.push(url); return new Response(text, init); };
+  assert.equal(String(await fetchRules(pin, serve("the data"))), "the data");
+  assert.deepEqual(asked, [rulesURL(pin)]);
+  await assert.rejects(fetchRules(pin, serve("changed")), /isn't the file release-rules\.json names/);
+  await assert.rejects(fetchRules(pin, serve("the data", { status: 404 })), /couldn't download .*: 404/);
 });
 
 test("a character of every class is made with the page's rules data", () => {
