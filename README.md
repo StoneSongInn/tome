@@ -15,8 +15,8 @@ A 5E-compatible character sheet that does the bookkeeping for you, in **one HTML
 
 ## Quick start
 
-1. Download `tome.html` from the [latest release](https://github.com/StoneSongInn/tome/releases/latest), or build it with `node scripts/build.js`.
-2. Open it and choose rules data (to try it, [`tests/data/srd-5.2.1.jsonl`](tests/data/srd-5.2.1.jsonl)) unless your copy came with some. Type a name and press **Make a character…**: the wizard takes you through class and level (1 to 20, multiclassing included), origin, scores, feats, skills, equipment and spells.
+1. Download `tome.html` from the [latest release](https://github.com/StoneSongInn/tome/releases/latest), or build it with `node scripts/release.js`.
+2. Open it. Releases after v0.1.0 come with the SRD 5.2.1 rules. With v0.1.0, first choose a rules data file, such as [the SRD's](https://github.com/StoneSongInn/srd-data/releases/latest). Type a name and press **Make a character…**: the wizard takes you through class and level (1 to 20, multiclassing included), origin, scores, feats, skills, equipment and spells.
 3. Press **Save**. That file is your character: open it next time.
 
 Later, **Level up…** on the sheet takes the character a level higher with the same checks.
@@ -33,7 +33,7 @@ Tome reads rules from `.jsonl` or `.json` files in its [data format](docs/data-f
 
 ```sh
 make build    # dist/tome.html (Node, no dependencies)
-make build RULES=tests/data/srd-5.2.1.jsonl   # the same, with the SRD in it
+make release  # with the SRD rules data in it, as releases have it (downloads the data)
 make test     # unit tests, then browser tests (needs uv and Chromium)
 make lint
 ```
@@ -44,4 +44,4 @@ See [Development](https://github.com/StoneSongInn/tome/wiki/Development) for the
 
 Tome's code is under the [MIT License](LICENSE). It covers the code only: rules data is under whatever license its file states.
 
-The test data in `tests/data/` includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd, licensed under the Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/legalcode). See [LEGAL.md](LEGAL.md).
+The test data in `tests/data/`, and the `tome.html` of releases after v0.1.0, include material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd, licensed under the Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/legalcode). See [LEGAL.md](LEGAL.md).

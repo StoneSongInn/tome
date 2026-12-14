@@ -1,6 +1,6 @@
 # Test data
 
-`srd-5.2.1.jsonl` is the rules data the browser tests and the data loader's unit tests (`tests/js/rules.test.js`) load. It is in Tome's data format (`docs/data-format.md`), It isn't in `tome.html` unless you build it in (`node scripts/build.js --rules`). You may choose it in Tome to try it out, under its license (below).
+`srd-5.2.1.jsonl` is the rules data the browser tests and the data loader's unit tests (`tests/js/rules.test.js`) load. It is in Tome's data format (`docs/data-format.md`), Releases don't use this copy: theirs comes from [srd-data](https://github.com/StoneSongInn/srd-data), which started from it. You may choose it in Tome to try it out, under its license (below).
 
 ## What it contains
 
@@ -22,7 +22,7 @@ Only material from the System Reference Document 5.2.1:
 - **Primal Champion and Body and Mind** gained `raises`, `raise_by` and `raise_max` on 2026-12-13, from the same PDF: two scores +4, to at most 25.
 - **The Human's Skillful and Versatile** were added on 2026-12-13 from the same PDF: one skill of the player's choice (`skill_count`) and an Origin feat (`feat_category`).
 
-It was generated once, on 2026-12-08, by a script that isn't kept: the data's source is the SRD, and a separate project is where SRD data will be built properly. Any replacement must likewise contain only SRD 5.2.1 material.
+It was generated once, on 2026-12-08, by a script that isn't kept: the data's source is the SRD, and SRD data is now maintained in [srd-data](https://github.com/StoneSongInn/srd-data). Any replacement must likewise contain only SRD 5.2.1 material.
 
 ## License and attribution
 

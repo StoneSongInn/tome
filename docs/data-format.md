@@ -1,6 +1,6 @@
 # Rules data format (version 2)
 
-Tome loads rules from data files in the format below: spells, classes, items and the rest of what the sheet looks up. Where those files come from is up to whoever makes them. A separate project is building them from the SRD 5.2.1. `examples/homebrew.jsonl` is a small invented example of every kind of record.
+Tome loads rules from data files in the format below: spells, classes, items and the rest of what the sheet looks up. Where those files come from is up to whoever makes them. The SRD 5.2.1's are in [srd-data](https://github.com/StoneSongInn/srd-data). `examples/homebrew.jsonl` is a small invented example of every kind of record.
 
 Every record is flat: keys with plain values (text, numbers, true or false, or a list of names). Nothing is nested.
 
