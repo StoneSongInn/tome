@@ -8,6 +8,7 @@
 
 ## Checklist
 
+- [ ] The title is a Conventional Commit: `type(scope): summary`.
 - [ ] It targets `develop` (or is the `develop` → `main` release pull request).
 - [ ] `make lint` and `make test` pass locally, or I've said above what I couldn't run.
 - [ ] New behaviour has tests: unit tests in `tests/js/`, browser tests in `tests/browser/`.

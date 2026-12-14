@@ -1,5 +1,5 @@
-# Keeps the pinned GitHub Actions and the browser tests' Python packages
-# current, with pull requests into develop.
+# Written by StoneSongInn/workflows (tools/sync.py); change org.toml there.
+# New releases wait a week, in case one is bad. Our own workflows don't.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -7,6 +7,11 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+      exclude: ["StoneSongInn/*"]
+    commit-message:
+      prefix: ci
     groups:
       actions:
         patterns: ["*"]
@@ -15,6 +20,10 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
     groups:
-      test-packages:
+      pip:
         patterns: ["*"]
