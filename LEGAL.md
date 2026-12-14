@@ -13,7 +13,7 @@ This notice describes the project accurately and in good faith; it is not legal 
 
 ## 1. Rules data
 
-Spells, classes, items and rules text come from rules data files in Tome's format ([docs/data-format.md](docs/data-format.md)). The user chooses them from their own computer, or they are already in a copy of Tome built with them (`scripts/build.js --rules`). Tome downloads nothing and sends nothing anywhere.
+Spells, classes, items and rules text come from rules data files in Tome's format ([docs/data-format.md](docs/data-format.md)). The user chooses them from their own computer, or they are already in a copy of Tome built with them (`scripts/build.js --rules`). The `tome.html` of releases after v0.1.0 comes with SRD 5.2.1 data ([section 2](#2-srd-521-material)), and `tome-no-rules.html` with none. Tome downloads nothing and sends nothing anywhere.
 
 - **The data's license is the data's own.** Whoever makes or provides a data file is responsible for having the right to its contents. Tome makes no claim about any data file.
 - **Attribution travels with the data.** Every data file starts with a `source` record naming its title, its license and any attribution that license requires. A sheet keeps it with the data and shows it in its footer.
@@ -28,6 +28,7 @@ The repository includes rules data for its tests: `tests/data/srd-5.2.1.jsonl`. 
 > This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 - **Changes made:** converted into Tome's data format, split into one record per entry, and text removed wherever a sentence could not be matched word for word to the official SRD 5.2.1 PDF. Details are in [tests/data/README.md](tests/data/README.md). None of these changes are endorsed by Wizards of the Coast.
+- **In releases:** the `tome.html` of releases after v0.1.0 contains the SRD 5.2.1 data published in [StoneSongInn/srd-data](https://github.com/StoneSongInn/srd-data), under the same license and attribution and with the same kinds of changes.
 - **In the code:** `web/static/` also has some SRD 5.2.1 material written into it: how many uses certain features have, and short summaries of some spells, features and actions that change numbers on the sheet (Bless, Rage, Dodge). These are adapted from the SRD 5.2.1 under the same license and attribution.
 - **No other attribution:** as the SRD 5.2.1 asks, nothing in Tome credits Wizards of the Coast otherwise. The statements here that Tome is *not* affiliated with Wizards are disclaimers, not attribution.
 - **No warranty:** as Section 5 of CC-BY-4.0 states, the material is provided as-is.

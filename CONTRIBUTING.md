@@ -6,7 +6,7 @@ Tome is a personal project, but changes are welcome. Please read [LEGAL.md](LEGA
 
 | Branch | What it is | How changes get in |
 |---|---|---|
-| `main` | Released. Every push publishes the wiki; a `v*` tag publishes `tome.html` as a release. | Pull requests from `develop` only. |
+| `main` | Released. Every push publishes the wiki; a `v*` tag publishes `tome.html` (with the SRD rules data) and `tome-no-rules.html` as a release. | Pull requests from `develop` only. |
 | `develop` | The next release. | Pull requests from feature branches. |
 | anything else | Your work. | Push it and open a pull request into `develop`. |
 
@@ -21,7 +21,7 @@ GitHub Actions runs these on every pull request (`.github/workflows/ci.yml`). A 
 | `lint` | `node --check` on every script, ESLint (`eslint.config.js`), ruff on the browser tests (`ruff.toml`) | `develop`, `main` |
 | `unit tests` | `node --test tests/js/*.test.js`: the data loader against every rule of the data format, history, fuzzy matching; then the build | `develop`, `main` |
 | `security` | zizmor audits the workflows; pip-audit checks the browser tests' pinned packages for known vulnerabilities | `develop`, `main` |
-| `browser tests` | the whole sheet in Chromium (Playwright), on the built `tome.html` | `main` |
+| `browser tests` | the whole sheet in Chromium (Playwright), on the built `tome.html`; then the files a release publishes (`scripts/release.js`) | `main` |
 | `wiki build` | builds the wiki from the docs (`scripts/wiki.js`), checking every link | `main` |
 | `source branch` | a pull request into `main` comes from this repository's `develop` | `main` |
 | `codeql`, `dependency review` | GitHub code scanning and dependency review; they run once the repository is public | — |
@@ -38,9 +38,13 @@ make build           # dist/tome.html
 
 Linting and the browser tests need [uv](https://docs.astral.sh/uv/); the browser tests also need Chromium. See [Development](docs/wiki/Development.md).
 
+## Rules data in releases
+
+`release-rules.json` names the version of [srd-data](https://github.com/StoneSongInn/srd-data) that releases include, and its SHA-256. To move to a newer one, change its `version`, `url` and `sha256` together and run `make release`: it downloads the file, checks the hash and makes a character of every class with it. The tests keep using `tests/data/srd-5.2.1.jsonl`, so they work offline.
+
 ## What goes in the repository
 
-- **No rules content beyond the SRD.** The only rules content in the repository is from the SRD 5.2.1: the test data in `tests/data/` (CC-BY-4.0, with its attribution) and the few tables and summaries in the code ([LEGAL.md](LEGAL.md)). Anything published with rules data built in uses openly licensed data only. Don't add names, text or examples from any other book, even in tests, comments or commit messages. Use invented names ("Starfall Chant", "Mira Thornfield") for examples that aren't in the SRD.
+- **No rules content beyond the SRD.** The only rules content in the repository is from the SRD 5.2.1: the test data in `tests/data/` (CC-BY-4.0, with its attribution) and the few tables and summaries in the code ([LEGAL.md](LEGAL.md)). Releases also include SRD data from [srd-data](https://github.com/StoneSongInn/srd-data); nothing else may be built into them. Don't add names, text or examples from any other book, even in tests, comments or commit messages. Use invented names ("Starfall Chant", "Mira Thornfield") for examples that aren't in the SRD.
 - **No campaign settings.** No setting-specific names (deities, places, characters) anywhere.
 - **No personal data.** Keep your own rules files in `rules/` and your sheets out of the repository; both are ignored.
 - **Commit with your GitHub no-reply address** (Settings → Emails → "Keep my email addresses private") so your email isn't published in the history.
