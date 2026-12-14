@@ -13,11 +13,13 @@ const root = path.join(__dirname, "../..");
 const SRD = path.join(root, "tests/data/srd-5.2.1.jsonl");
 const HOMEBREW = path.join(root, "examples/homebrew.jsonl");
 
-function build(t, ...args) {
+function build(t, ...args) { return buildWith(t, undefined, ...args); }
+
+function buildWith(t, input, ...args) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tome-build-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const out = path.join(dir, "tome.html");
-  const run = spawnSync(process.execPath, [path.join(root, "scripts/build.js"), ...args, out], { encoding: "utf8" });
+  const run = spawnSync(process.execPath, [path.join(root, "scripts/build.js"), ...args, out], { encoding: "utf8", input });
   return { ...run, page: fs.existsSync(out) ? fs.readFileSync(out, "utf8") : null };
 }
 
@@ -37,6 +39,15 @@ test("--rules puts checked rules data in the page, with its attribution", (t) =>
   assert.deepEqual(rules.sources.map((s) => s.title), ["SRD 5.2.1", "Example homebrew"]);
   assert.match(rules.sources[0].attribution, /System Reference Document 5\.2\.1/);
   assert.match(page, /<title>Tome<\/title>/);
+});
+
+test("--rules-stdin reads a file from standard input", (t) => {
+  const { status, page } = buildWith(t, fs.readFileSync(SRD), "--rules-stdin", "srd-5.2.1.jsonl");
+  assert.equal(status, 0);
+  assert.equal(page, build(t, "--rules", SRD).page);
+  const bad = buildWith(t, "{}", "--rules-stdin", "bad.jsonl");
+  assert.equal(bad.status, 1);
+  assert.equal(bad.page, null);
 });
 
 test("bad rules data or arguments stop the build, and nothing is written", (t) => {

@@ -14,17 +14,18 @@ Nobody pushes to `main` or `develop` directly: both take changes only through pu
 
 ## Checks
 
-GitHub Actions runs these on every pull request (`.github/workflows/ci.yml`). A pull request can merge only when the checks its target branch requires have passed.
+GitHub Actions runs these (`.github/workflows/ci.yml`), through the organization's [shared workflows](https://github.com/StoneSongInn/workflows). Each runs a `make` target, so you can run the same thing locally. A pull request can merge only when `CI passed` does, which needs all the checks that ran.
 
-| Check | What it does | Required into |
+| Check | What it does | Runs for |
 |---|---|---|
-| `lint` | `node --check` on every script, ESLint (`eslint.config.js`), ruff on the browser tests (`ruff.toml`) | `develop`, `main` |
-| `unit tests` | `node --test tests/js/*.test.js`: the data loader against every rule of the data format, history, fuzzy matching; then the build | `develop`, `main` |
-| `security` | zizmor audits the workflows; pip-audit checks the browser tests' pinned packages for known vulnerabilities | `develop`, `main` |
-| `browser tests` | the whole sheet in Chromium (Playwright), on the built `tome.html`; then the files a release publishes (`scripts/release.js`) | `main` |
-| `wiki build` | builds the wiki from the docs (`scripts/wiki.js`), checking every link | `main` |
-| `source branch` | a pull request into `main` comes from this repository's `develop` | `main` |
-| `codeql`, `dependency review` | GitHub code scanning and dependency review; they run once the repository is public | — |
+| `standards` | the organization's standards: pinned actions, shared files, links in the docs, the pull request's title, and that pull requests into `main` come from `develop` | every pull request |
+| `lint` | `make lint`: `node --check` on every script, ESLint (`eslint.config.js`), ruff on the browser tests (`ruff.toml`) | every pull request |
+| `unit tests` | `make test-js build`: the data loader against every rule of the data format, history, fuzzy matching; then the build | every pull request |
+| `security` | zizmor audits the workflows; pip-audit checks the browser tests' pinned packages; CodeQL and dependency review | every pull request |
+| `browser tests` | `make ci-browser release`: the whole sheet in Chromium (Playwright), on the built `tome.html`; then the files a release publishes | pull requests into `main` |
+| `wiki build` | `make wiki`: builds the wiki from the docs, checking every link | pull requests into `main` |
+
+Title pull requests as [Conventional Commits](https://www.conventionalcommits.org/): `feat(dice): add exploding dice`. A release into `main` is `chore(release): 1.2.0`.
 
 Dependabot (`.github/dependabot.yml`) opens pull requests into `develop` to keep the pinned actions and test packages current.
 
@@ -40,7 +41,7 @@ Linting and the browser tests need [uv](https://docs.astral.sh/uv/); the browser
 
 ## Rules data in releases
 
-`release-rules.json` names the version of [srd-data](https://github.com/StoneSongInn/srd-data) that releases include, and its SHA-256. To move to a newer one, change its `version`, `url` and `sha256` together and run `make release`: it downloads the file, checks the hash and makes a character of every class with it. The tests keep using `tests/data/srd-5.2.1.jsonl`, so they work offline.
+`release-rules.json` names the version of [srd-data](https://github.com/StoneSongInn/srd-data) that releases include, and its SHA-256. To move to a newer one, change its `version` and `sha256` together and run `make release`: it downloads the file, checks the hash and makes a character of every class with it. The tests keep using `tests/data/srd-5.2.1.jsonl`, so they work offline.
 
 ## What goes in the repository
 
