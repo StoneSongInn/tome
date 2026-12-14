@@ -41,7 +41,7 @@ Linting and the browser tests need [uv](https://docs.astral.sh/uv/); the browser
 
 ## Rules data in releases
 
-`release-rules.json` names the version of [srd-data](https://github.com/StoneSongInn/srd-data) that releases include, and its SHA-256. To move to a newer one, change its `version`, `url` and `sha256` together and run `make release`: it downloads the file, checks the hash and makes a character of every class with it. The tests keep using `tests/data/srd-5.2.1.jsonl`, so they work offline.
+`release-rules.json` names the version of [srd-data](https://github.com/StoneSongInn/srd-data) that releases include, and its SHA-256. To move to a newer one, change its `version` and `sha256` together and run `make release`: it downloads the file, checks the hash and makes a character of every class with it. The tests keep using `tests/data/srd-5.2.1.jsonl`, so they work offline.
 
 ## What goes in the repository
 
