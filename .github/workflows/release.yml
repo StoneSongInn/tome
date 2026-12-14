@@ -1,5 +1,6 @@
-# Pushing a tag like v1.2.0 (on main) runs the tests, builds tome.html and
-# publishes it as a GitHub release asset.
+# Pushing a tag like v1.2.0 (on main) runs the tests, then builds and
+# publishes a GitHub release with tome.html (with the SRD rules data that
+# release-rules.json pins) and tome-no-rules.html.
 name: Release
 
 on:
@@ -36,10 +37,10 @@ jobs:
           uv run --no-project --with-requirements tests/browser/requirements.txt playwright install --with-deps chromium
           uv run --no-project --with-requirements tests/browser/requirements.txt pytest tests/browser -q
       - name: Build
-        run: node scripts/build.js
+        run: node scripts/release.js
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
-        run: gh release create "$TAG" dist/tome.html --repo "$REPO" --title "Tome $TAG" --generate-notes --verify-tag
+        run: gh release create "$TAG" dist/tome.html dist/tome-no-rules.html --repo "$REPO" --title "Tome $TAG" --generate-notes --verify-tag

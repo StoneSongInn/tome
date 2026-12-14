@@ -1,6 +1,6 @@
 # Rules data format (version 2)
 
-Tome contains no rules data. It loads rules from data files in the format below: spells, classes, items and the rest of what the sheet looks up. Where those files come from is up to whoever makes them. A separate project is building them from the SRD 5.2.1. `examples/homebrew.jsonl` is a small invented example of every kind of record.
+Tome loads rules from data files in the format below: spells, classes, items and the rest of what the sheet looks up. Where those files come from is up to whoever makes them. The SRD 5.2.1's are in [srd-data](https://github.com/StoneSongInn/srd-data). `examples/homebrew.jsonl` is a small invented example of every kind of record.
 
 Every record is flat: keys with plain values (text, numbers, true or false, or a list of names). Nothing is nested.
 
@@ -12,7 +12,7 @@ Every record is flat: keys with plain values (text, numbers, true or false, or a
 
 `web/static/rules.js` implements this document: if they disagree, it's a bug in one of them.
 
-A sheet uses the files chosen on Tome's start screen, or with **Rules data** in the top bar (under **⋯** on a phone), and keeps a copy of them in its file. Choosing files replaces all the rules data a sheet has. Every file is checked first, and if any check fails, nothing changes. A sheet's copy is checked again each time the sheet opens, since a sheet file can come from anyone.
+A sheet uses the files chosen on Tome's start screen, or with **Rules data** in the top bar (under **⋯** on a phone), and keeps a copy of them in its file. Choosing files replaces the rules data a sheet has, except the sources ticked to keep. A copy of Tome can also be built with files in it (`node scripts/build.js --rules FILE`), which its start screen then offers. Every file is checked first, and if any check fails, nothing changes. A sheet's copy is checked again each time the sheet opens, since a sheet file can come from anyone.
 
 ## Files
 

@@ -692,7 +692,22 @@ const Rules = (() => {
   // they came from and loaded again. Returns the data as load gives it, or
   // null for none; throws LoadError.
   function check(data) {
-    if (data == null) return null;
+    return data == null ? null : add(data, []);
+  }
+
+  // only is the rules data with just some of its sources: those keep(source,
+  // index) is true for. null when none are left.
+  function only(data, keep) {
+    const sources = (data?.sources || []).filter(keep);
+    const from = new Set(sources.map((s) => `${s.file}\n${s.title}`));
+    const base = (name) => String(name ?? "").split(/[\\/]/).pop();
+    return sources.length ? { ...data, sources, records: data.records.filter((r) => from.has(`${base(r.file)}\n${r.source}`)) } : null;
+  }
+
+  // add loads files ([{name, data}]) together with rules data load returned
+  // earlier, with every check load makes. Returns the data as load gives it;
+  // throws LoadError.
+  function add(data, extra) {
     const bad = (why) => new LoadError([`the sheet's rules data ${why}`]);
     if (!isObject(data) || (data.format !== FORMAT_VERSION && data.format !== 1)) throw bad(`isn't in data format 1 or ${FORMAT_VERSION}`);
     if (!Array.isArray(data.sources) || !Array.isArray(data.records)) throw bad("is incomplete");
@@ -709,11 +724,11 @@ const Rules = (() => {
       if (!f) throw bad(`has a record (${r.kind} ${quote(String(r.name))}) from no source it keeps`);
       f.out.push({ ...r.fields, kind: r.kind, ...(NAMELESS.has(r.kind) ? {} : { name: r.name }) });
     }
-    const checked = load(files.map((f) => ({ name: f.name,
-      data: f.name.toLowerCase().endsWith(".json") ? JSON.stringify(f.out) : f.out.map((x) => JSON.stringify(x)).join("\n") })));
+    const checked = load([...files.map((f) => ({ name: f.name,
+      data: f.name.toLowerCase().endsWith(".json") ? JSON.stringify(f.out) : f.out.map((x) => JSON.stringify(x)).join("\n") })), ...extra]);
     // Written out here one record a line, a file's count would change: keep
     // the count of the file it came from.
-    checked.sources.forEach((s, i) => { if (Number.isInteger(data.sources[i].records)) s.records = data.sources[i].records; });
+    data.sources.forEach((s, i) => { if (Number.isInteger(s.records)) checked.sources[i].records = s.records; });
     return checked;
   }
 
@@ -1037,7 +1052,7 @@ const Rules = (() => {
     return { feat, choice: m ? m[1].trim() : "" };
   }
 
-  return { FORMAT_VERSION, MAX_FILE_BYTES, parse, load, check, build, missing, norm, featChoice, LoadError, spec };
+  return { FORMAT_VERSION, MAX_FILE_BYTES, parse, load, check, only, add, build, missing, norm, featChoice, LoadError, spec };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Rules;

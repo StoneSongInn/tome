@@ -7,6 +7,8 @@
  *       the HTML of a sheet file. template is tome.html (any sheet file
  *       will do: its documents are replaced); history is the list of
  *       versions, newest first, as History keeps it.
+ *   SheetFile.embed(page, id, value)
+ *       the page with one of its documents ("rules-data") replaced.
  *   SheetFile.created(character, now)
  *       a new character's history: one version, labelled "Created".
  *   SheetFile.read(text)
@@ -49,7 +51,7 @@ const SheetFile = (() => {
     return { character, rules, history };
   }
 
-  return { page, created, read, IDS };
+  return { page, embed, created, read, IDS };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = SheetFile;

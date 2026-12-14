@@ -5438,9 +5438,32 @@ function renderAttribution() {
 // Reading data files the person picks (docs/data-format.md): every problem
 // is shown, and nothing changes unless they all pass.
 
-async function readRulesFiles(files) {
+// kept is rules data to use the files with, or null for the files alone.
+async function readRulesFiles(files, kept = null) {
   const read = await Promise.all([...files].map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })));
-  return Rules.load(read);
+  if (!kept) return Rules.load(read);
+  try { return Rules.add(kept, read); } catch (err) {
+    if (!(err instanceof Rules.LoadError)) throw err;
+    // Files that are fine alone clash with what's kept: say that once, not
+    // for every record (a whole rulebook clashes a thousand times).
+    const clashes = err.problems.filter((p) => p.includes(" is already defined at "));
+    if (clashes.length !== err.problems.length) throw err;
+    try { Rules.load(read); } catch { throw err; }
+    const titles = kept.sources.map((s) => s.title).join(", ");
+    throw new Rules.LoadError([`${clashes.length === 1 ? "One record" : `${clashes.length} records`} in these files ${clashes.length === 1 ? "is" : "are"} also in the rules data kept (${titles}). ` +
+      `Untick it to use the files without it. The first: ${clashes[0]}`]);
+  }
+}
+
+// A checkbox for each source of some rules data: ticked ones are used along
+// with the files chosen. kept() is the data with just those, or null.
+function keepSources(data, ticked, onchange) {
+  const boxes = data.sources.map(() => h("input", { type: "checkbox", onchange }));
+  for (const b of boxes) b.checked = ticked;
+  return {
+    el: h("ul", { class: "rules-sources rules-keep" }, data.sources.map((s, i) => h("li", {}, h("label", {}, boxes[i], " ", ...sourceText({ ...s, file: "" }))))),
+    kept: () => Rules.only(data, (_, i) => boxes[i].checked),
+  };
 }
 
 const problemList = (err) => (err instanceof Rules.LoadError
@@ -5450,19 +5473,22 @@ const problemList = (err) => (err instanceof Rules.LoadError
     err.problems.length > 50 ? h("p", { class: "muted" }, `… and ${err.problems.length - 50} more.`) : null)
   : h("p", { class: "rules-problems", role: "alert" }, `Couldn't read the files: ${err.message}`));
 
-const sourceList = (sources) => h("ul", { class: "rules-sources" }, sources.map((s) =>
-  h("li", {}, h("b", {}, s.title), s.version ? ` ${s.version}` : "", ` · ${s.license} · ${s.records} records`,
-    s.file ? h("span", { class: "muted" }, ` (${s.file})`) : null)));
+const sourceText = (s) => [h("b", {}, s.title), s.version ? ` ${s.version}` : "", ` · ${s.license} · ${s.records} records`,
+  s.file ? h("span", { class: "muted" }, ` (${s.file})`) : null];
+const sourceList = (sources) => h("ul", { class: "rules-sources" }, sources.map((s) => h("li", {}, ...sourceText(s))));
 
 function openRules() {
   $$("dialog[open]").forEach((d) => d.close());
   const { body, head, show } = simpleDialog("rules-dialog", "Rules data");
   const out = h("div", {});
   const input = h("input", { type: "file", id: "rules-files", multiple: "", accept: ".json,.jsonl", "aria-label": "Rules data files" });
-  input.addEventListener("change", async () => {
-    if (!input.files.length) return;
+  let reading = 0; // only the latest choice counts
+  const choose = async () => {
+    const mine = ++reading;
+    if (!input.files.length) { out.replaceChildren(); return; }
     let data;
-    try { data = await readRulesFiles(input.files); } catch (err) { out.replaceChildren(problemList(err)); return; }
+    try { data = await readRulesFiles(input.files, keep?.kept()); } catch (err) { if (mine === reading) out.replaceChildren(problemList(err)); return; }
+    if (mine !== reading) return;
     const gone = Rules.missing(data, state);
     const lost = Object.entries(gone).map(([what, names]) => `${what}: ${names.join(", ")}`);
     out.replaceChildren(
@@ -5480,12 +5506,14 @@ function openRules() {
         loadOriginTexts();
         $("#rules-dialog").close();
         toast(`Now using ${data.sources.map((s) => s.title).join(", ")}. Save to keep it in this file.`, 6000);
-      } }, "Use these files")));
-  });
+      } }, "Use this rules data")));
+  };
+  const keep = RULES?.sources.length ? keepSources(RULES, false, choose) : null;
+  input.addEventListener("change", choose);
   body.replaceChildren(head,
-    h("p", { class: "hint" }, "Rules come from data files (.json or .jsonl, in Tome's own format), and this sheet keeps a copy of them. Choose new files to replace them all; the character itself doesn't change."),
-    SOURCES.length ? sourceList(SOURCES.map((s) => ({ ...s, file: "" }))) : h("p", { class: "muted" }, "No rules data yet."),
-    h("p", {}, h("label", { for: "rules-files" }, "Replace with: "), input),
+    h("p", { class: "hint" }, "Rules come from data files (.json or .jsonl, in Tome's own format), and this sheet keeps a copy of them. New files replace the rules data here, except what you tick to keep; the character itself doesn't change."),
+    keep ? keep.el : h("p", { class: "muted" }, "No rules data yet."),
+    h("p", {}, h("label", { for: "rules-files" }, keep ? "New files: " : "Files: "), input),
     out);
   show();
 }
@@ -5533,14 +5561,25 @@ function showStart() {
   for (const el of $$(".topbar, .layout")) el.hidden = true;
   const start = $("#start");
   const status = h("div", { id: "start-rules-status" });
-  let chosen = null; // rules data from the files picked, once they pass
+  // The rules data a new character uses: what this copy of Tome was built
+  // with (scripts/build.js --rules) if it's ticked, and the files picked,
+  // once they pass.
+  const builtIn = RULES?.sources.length ? keepSources(RULES, true, () => chooseRules()) : null;
+  let chosen = builtIn ? RULES : null;
+  let reading = 0; // only the latest choice counts
   const files = h("input", { type: "file", id: "start-rules", multiple: "", accept: ".json,.jsonl", "aria-label": "Rules data files" });
-  files.addEventListener("change", async () => {
-    chosen = null;
+  const chooseRules = async () => {
+    const mine = ++reading;
+    const kept = builtIn?.kept() ?? null;
+    chosen = files.files.length ? null : kept;
     if (!files.files.length) { status.replaceChildren(); return; }
-    try { chosen = await readRulesFiles(files.files); } catch (err) { status.replaceChildren(problemList(err)); return; }
-    status.replaceChildren(sourceList(chosen.sources));
-  });
+    let data;
+    try { data = await readRulesFiles(files.files, kept); } catch (err) { if (mine === reading) status.replaceChildren(problemList(err)); return; }
+    if (mine !== reading) return;
+    chosen = data;
+    status.replaceChildren(h("p", { class: "hint" }, "Using:"), sourceList(chosen.sources));
+  };
+  files.addEventListener("change", chooseRules);
   const name = h("input", { id: "start-name", placeholder: "New character name", "aria-label": "New character name" });
   const create = () => startSheet({ character: newCharacter(name.value), rules: chosen });
   // The wizard (wizard.js) needs rules data with classes in it.
@@ -5559,7 +5598,7 @@ function showStart() {
       // A sheet from before rules data was kept in the file: use the files picked here.
       const rules = sheet.rules ? Rules.check(sheet.rules) : chosen;
       startSheet({ ...sheet, rules, handle });
-      if (!sheet.rules) toast(chosen ? "This sheet didn't keep its rules data: it now uses the files you picked. Save to keep them in it." : `This sheet didn't keep its rules data. Add some with ${RULES_BUTTON}.`, 8000);
+      if (!sheet.rules) toast(chosen ? "This sheet didn't keep its rules data: it now uses the rules data chosen here. Save to keep it in the file." : `This sheet didn't keep its rules data. Add some with ${RULES_BUTTON}.`, 8000);
     } catch (err) { toast(`Couldn't open ${file.name}: ${err instanceof Rules.LoadError ? err.problems[0] : err.message}`, 10000); }
   };
   const picker = h("input", { type: "file", id: "start-open-file", accept: ".html", hidden: "" });
@@ -5578,8 +5617,10 @@ function showStart() {
     h("p", { class: "lede" }, "5E-compatible character sheets"),
     h("section", { class: "card start-step" },
       h("h2", {}, "Rules data"),
-      h("p", { class: "hint" }, "Choose the rules data files the character uses: .json or .jsonl in Tome's own format. The sheet keeps a copy, so you only do this once. You can skip it and add rules later."),
-      files, status),
+      h("p", { class: "hint" }, builtIn
+        ? "This copy of Tome comes with the rules data below. To add to it, choose your own files: .json or .jsonl in Tome's own format. Untick it to use only yours."
+        : "Choose the rules data files the character uses: .json or .jsonl in Tome's own format. The sheet keeps a copy, so you only do this once. You can skip it and add rules later."),
+      builtIn?.el, files, status),
     h("section", { class: "card start-step" },
       h("h2", {}, "New character"),
       h("p", { class: "hint" }, "Make a character step by step, with every choice checked against the rules data, or start a blank sheet and fill it in yourself."),

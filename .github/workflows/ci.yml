@@ -159,12 +159,14 @@ jobs:
         run: uv run --no-project --with-requirements tests/browser/requirements.txt playwright install --with-deps chromium
       - name: Browser tests
         run: uv run --no-project --with-requirements tests/browser/requirements.txt pytest tests/browser -q
-      - name: Build tome.html
-        run: node scripts/build.js
+      - name: Build what a release publishes
+        run: node scripts/release.js
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tome.html
-          path: dist/tome.html
+          path: |
+            dist/tome.html
+            dist/tome-no-rules.html
           if-no-files-found: error
 
   wiki:

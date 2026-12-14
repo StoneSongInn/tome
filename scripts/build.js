@@ -3,14 +3,44 @@
 // Builds dist/tome.html: web/tome.html with its stylesheet and scripts
 // inlined, so the one file is all of Tome. No dependencies.
 //
-//   node scripts/build.js [out.html]
+//   node scripts/build.js [--rules FILE]... [out.html]
+//
+// --rules puts rules data files (docs/data-format.md) in the page, checked
+// as Tome checks them: the start screen then offers them without choosing a
+// file. The page carries the files' attribution; their license applies to it.
 
 const fs = require("node:fs");
 const path = require("node:path");
+const Rules = require("../web/static/rules.js");
+const SheetFile = require("../web/static/sheetfile.js");
 
 const root = path.join(__dirname, "..");
 const web = path.join(root, "web");
-const out = path.resolve(process.argv[2] || path.join(root, "dist", "tome.html"));
+
+const USAGE = "usage: node scripts/build.js [--rules FILE]... [out.html]";
+const stop = (message, code) => { console.error(message); process.exit(code); };
+const rulesFiles = [], outs = [];
+for (let i = 2; i < process.argv.length; i++) {
+  const a = process.argv[i];
+  if (a === "--rules") {
+    if (!process.argv[i + 1]) stop(`--rules needs a file\n${USAGE}`, 2);
+    rulesFiles.push(process.argv[++i]);
+  } else if (a.startsWith("-")) stop(`unknown option ${a}\n${USAGE}`, 2);
+  else outs.push(a);
+}
+if (outs.length > 1) stop(USAGE, 2);
+const out = path.resolve(outs[0] || path.join(root, "dist", "tome.html"));
+
+let rules = null;
+if (rulesFiles.length) {
+  try {
+    rules = Rules.load(rulesFiles.map((f) => ({ name: path.basename(f), data: fs.readFileSync(f) })));
+  } catch (err) {
+    if (err instanceof Rules.LoadError) stop(err.message, 1);
+    if (err.code) stop(`can't read a rules file: ${err.path || ""} ${err.code}`, 1);
+    throw err;
+  }
+}
 
 let page = fs.readFileSync(path.join(web, "tome.html"), "utf8");
 const read = (rel) => fs.readFileSync(path.join(web, rel), "utf8");
@@ -43,7 +73,9 @@ const charset = '<meta charset="utf-8">';
 if (!page.includes(charset)) throw new Error("no <meta charset> to put the security policy after");
 page = page.replace(charset, `${charset}\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`);
 if (!styles || !scripts) throw new Error("no stylesheet or scripts found to inline");
+if (rules) page = SheetFile.embed(page, "rules-data", rules);
 
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, page);
-console.log(`wrote ${path.relative(process.cwd(), out) || out} (${Math.round(page.length / 1024)} KB, ${scripts} scripts, ${styles} stylesheet)`);
+console.log(`wrote ${path.relative(process.cwd(), out) || out} (${Math.round(page.length / 1024)} KB, ${scripts} scripts, ${styles} stylesheet, ` +
+  `${rules ? `rules data: ${rules.sources.map((s) => s.title).join(", ")}` : "no rules data"})`);
