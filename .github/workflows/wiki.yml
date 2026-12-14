@@ -15,7 +15,7 @@ jobs:
     name: wiki deploy
     permissions:
       contents: write # pushes to the wiki repository
-    uses: StoneSongInn/workflows/.github/workflows/wiki.yml@2a649fad0ae8b34c3036a75ed103d28a1e688042 # v0.1.0
+    uses: StoneSongInn/workflows/.github/workflows/wiki.yml@be1dd855dda00331484fe0f940754398bd7a2a95 # v0.2.0
     with:
       targets: wiki
       path: build/wiki
