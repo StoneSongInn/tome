@@ -27,14 +27,17 @@ const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
 // The pinned data file's path, downloaded if it isn't there already.
 async function fetchRules(pin, dir) {
   const file = path.join(dir, path.basename(pin.name));
-  if (fs.existsSync(file) && sha256(fs.readFileSync(file)) === pin.sha256) return file;
+  try { if (sha256(fs.readFileSync(file)) === pin.sha256) return file; } catch (err) { if (err.code !== "ENOENT") throw err; }
   const res = await fetch(pin.url, { signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`couldn't download ${pin.url}: ${res.status} ${res.statusText}`);
   const data = Buffer.from(await res.arrayBuffer());
   const got = sha256(data);
   if (got !== pin.sha256) throw new Error(`${pin.url} isn't the file release-rules.json names: its SHA-256 is ${got}, not ${pin.sha256}`);
+  // Written beside it and moved into place, so it's never there half written.
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(file, data);
+  const part = `${file}.${process.pid}.part`;
+  fs.writeFileSync(part, data, { flag: "wx" });
+  fs.renameSync(part, file);
   return file;
 }
 
