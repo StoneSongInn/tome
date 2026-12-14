@@ -1,6 +1,6 @@
 # Test data
 
-`srd-5.2.1.jsonl` is the rules data the browser tests and the data loader's unit tests (`tests/js/rules.test.js`) load. It is in Tome's data format (`docs/data-format.md`), Tome doesn't ship or install it, but you may choose it in Tome to try it out, under its license (below).
+`srd-5.2.1.jsonl` is the rules data the browser tests and the data loader's unit tests (`tests/js/rules.test.js`) load. It is in Tome's data format (`docs/data-format.md`), It isn't in `tome.html` unless you build it in (`node scripts/build.js --rules`). You may choose it in Tome to try it out, under its license (below).
 
 ## What it contains
 

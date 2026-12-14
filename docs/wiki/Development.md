@@ -9,7 +9,8 @@ web/static/              sheet.js and sheet.css, rules.js (reading and checking 
                          versions), sheetfile.js (writing sheet files), wizard.js
                          (character creation), levelup.js (the Level up dialog),
                          fuzzy.js, ask.js, whatif.js
-scripts/build.js         inlines everything into dist/tome.html (Node, no dependencies)
+scripts/build.js         inlines everything into dist/tome.html, with rules data if given
+                         --rules FILE (Node, no dependencies)
 scripts/lint-data.js     checks, fixes and converts rules data files
 scripts/make-sheet.js    makes sheet files from character choices
 scripts/wiki.js          builds this wiki from docs/wiki/ and the repository's docs
@@ -17,7 +18,7 @@ docs/data-format.md      the rules data format
 docs/wiki/               this wiki's pages and images
 examples/                an invented example data file
 tests/js/                unit tests (node --test): the data loader, character creation,
-                         sheet files, history, fuzzy matching, the data linter
+                         sheet files, history, fuzzy matching, the data linter, the build
 tests/browser/           browser tests (pytest + Playwright) and their test character
 tests/data/              SRD 5.2.1 rules data for the tests
 .github/                 CI, the wiki and releases; the pull request template
@@ -27,6 +28,7 @@ tests/data/              SRD 5.2.1 rules data for the tests
 
 ```sh
 make build           # dist/tome.html
+make build RULES=tests/data/srd-5.2.1.jsonl   # with rules data in it
 make test            # the unit tests (node), then the browser tests
 make test-browser ARGS="-k history"
 make lint            # node --check, ruff (needs uv), and ESLint when npx is installed

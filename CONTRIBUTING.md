@@ -40,7 +40,7 @@ Linting and the browser tests need [uv](https://docs.astral.sh/uv/); the browser
 
 ## What goes in the repository
 
-- **No rules content beyond the SRD.** Tome contains no rules data. The only rules text in the repository is the SRD 5.2.1 test data in `tests/data/` (CC-BY-4.0, with its attribution). Don't add names, text or examples from any other book, even in tests, comments or commit messages. Use invented names ("Starfall Chant", "Mira Thornfield") for examples that aren't in the SRD.
+- **No rules content beyond the SRD.** The only rules content in the repository is from the SRD 5.2.1: the test data in `tests/data/` (CC-BY-4.0, with its attribution) and the few tables and summaries in the code ([LEGAL.md](LEGAL.md)). Anything published with rules data built in uses openly licensed data only. Don't add names, text or examples from any other book, even in tests, comments or commit messages. Use invented names ("Starfall Chant", "Mira Thornfield") for examples that aren't in the SRD.
 - **No campaign settings.** No setting-specific names (deities, places, characters) anywhere.
 - **No personal data.** Keep your own rules files in `rules/` and your sheets out of the repository; both are ignored.
 - **Commit with your GitHub no-reply address** (Settings → Emails → "Keep my email addresses private") so your email isn't published in the history.
