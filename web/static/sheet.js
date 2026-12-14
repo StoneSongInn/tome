@@ -1673,6 +1673,16 @@ function monkLevel() {
   return state.classes.filter((c) => c.class === "Monk").reduce((s, c) => s + c.level, 0);
 }
 
+// The Monk's Martial Arts die, or null without one. It needs no armor and no
+// Shield (SRD 5.2.1), and so does using Dexterity for these attacks.
+function martialArtsDie() {
+  const monk = monkLevel();
+  if (!monk || equippedRefs().some((e) => ["LA", "MA", "HA", "S"].includes(e.ref?.type))) return null;
+  return monk >= 17 ? "1d12" : monk >= 11 ? "1d10" : monk >= 5 ? "1d8" : "1d6";
+}
+// The most that some dice can roll: 12 for "2d6", 1 for "1".
+const diceMax = (dice) => String(dice).split("d").reduce((n, x) => n * Number(x), 1);
+
 // What active effects add to one attack: flat and dice bonuses to hit, and
 // damage. weapon: made with a weapon; melee: a melee weapon; usesStr: Strength-based.
 // chosen: the weapon a one-weapon effect (Sacred Weapon) is on, which is the first
@@ -1703,7 +1713,9 @@ function attackEffects({ weapon = false, melee = false, usesStr = false, chosen 
 function attackRows() {
   const pb = profBonus();
   const rows = [];
-  const monk = monkLevel();
+  const martialDie = martialArtsDie();
+  const martialOff = monkLevel() > 0 && !martialDie
+    ? [["no Martial Arts", "Martial Arts (its die, and Dexterity instead of Strength) works only without armor and without a Shield."]] : [];
   const armorDis = armorStatus().unproficient;
   const str = abilityMod("str"), dex = abilityMod("dex");
   const disNote = armorDis ? "Disadvantage: you're wearing armor you aren't trained with." : null;
@@ -1711,8 +1723,12 @@ function attackRows() {
     if (!ref || !["M", "R"].includes(ref.type)) continue;
     const props = ref.properties || [];
     // SRD 5.2.1 Monk weapons: simple melee weapons and martial melee weapons with Light.
-    const monkWeapon = monk > 0 && ref.type === "M" &&
+    const monkKind = ref.type === "M" &&
       (ref.weapon_category === "simple" || (ref.weapon_category === "martial" && props.includes("L")));
+    const monkWeapon = martialDie && monkKind;
+    // Its die can replace the weapon's.
+    const martial = monkWeapon && diceMax(martialDie) > diceMax(ref.damage || 0);
+    const die = martial ? martialDie : ref.damage;
     let ab = ref.type === "R" ? dex : str;
     let abLabel = ref.type === "R" ? "Dexterity modifier (ranged weapon)" : "Strength modifier (melee weapon)";
     if (props.includes("F") || monkWeapon) {
@@ -1733,12 +1749,12 @@ function attackRows() {
       const hit = ab + (proficient ? pb : 0) - d20Penalty() + fx.hit;
       const dmgBonus = ab + fx.dmg;
       const dmgMod = dmgBonus ? signed(dmgBonus).replace("−", "-") : "";
-      let dmg = `${ref.damage}${dmgMod} ${ref.damage_type || ""}${fx.dmgDice}`;
-      const versatile = ref.damage_versatile && !thrown;
+      let dmg = `${die}${dmgMod} ${ref.damage_type || ""}${fx.dmgDice}`;
+      const versatile = ref.damage_versatile && !thrown && diceMax(ref.damage_versatile) > diceMax(die);
       if (versatile && !shieldInHand) dmg += ` (${ref.damage_versatile}${dmgMod} two-handed)`;
       // Melee rows skip the throwing details; thrown rows skip Versatile and Reach.
       const shown = props.filter((p) => (mode === "melee" && modes.length > 1 ? p !== "T" : true) && (thrown ? !["V", "R"].includes(p) : true));
-      const notes = [...fx.notes, ...shown.map((p) => [PROPERTY_NAMES[p] || p, PROPERTY_HELP[p]])];
+      const notes = [...fx.notes, ...(monkKind ? martialOff : []), ...shown.map((p) => [PROPERTY_NAMES[p] || p, PROPERTY_HELP[p]])];
       if (mode === "melee") {
         notes.push([`reach ${props.includes("R") ? 10 : 5} ft`, `You can hit a creature within ${props.includes("R") ? 10 : 5} ft of you.`]);
       }
@@ -1771,8 +1787,8 @@ function attackRows() {
         }),
         dmgCalc: () => ({
           title: `${label} damage`, formula: "weapon die + the same ability modifier",
-          rows: [[`${ref.name} damage die`, ref.damage], [abLabel.replace(/ \(.*/, ""), signed(ab)], ...fx.dmgRows],
-          total: `${ref.damage}${dmgMod} ${ref.damage_type || ""}${fx.dmgDice}`,
+          rows: [[martial ? `Martial Arts die (instead of ${ref.damage})` : `${ref.name} damage die`, die], [abLabel.replace(/ \(.*/, ""), signed(ab)], ...fx.dmgRows],
+          total: `${die}${dmgMod} ${ref.damage_type || ""}${fx.dmgDice}`,
           notes: [versatile ? (shieldInHand
             ? `Versatile (${ref.damage_versatile}${dmgMod} two-handed) isn't available while you hold a shield.`
             : `Versatile: ${ref.damage_versatile}${dmgMod} when held in two hands.`) : null,
@@ -1783,34 +1799,39 @@ function attackRows() {
     }
   }
   // Unarmed strike: 1 + Str damage, or the Martial Arts die for monks; it can
-  // instead Grapple or Shove (Strength save, DC 8 + Str + proficiency bonus).
-  const dc = 8 + str + pb;
+  // instead Grapple or Shove (DC 8 + Str + proficiency bonus, or Dex with
+  // Martial Arts).
+  const dcAb = martialDie ? Math.max(str, dex) : str;
+  const dcLabel = martialDie ? `${str >= dex ? "Strength" : "Dexterity"} modifier (Martial Arts: higher of Str and Dex)` : "Strength modifier";
+  const dc = 8 + dcAb + pb;
+  const dcRows = [["Base", 8], [dcLabel, signed(dcAb)], ["Proficiency bonus", signed(pb)]];
   const dcNote = explain(h("span", {}, `Grapple/Shove DC ${dc}`), {
-    title: "Grapple or Shove save DC", formula: "8 + Strength modifier + proficiency bonus",
-    rows: [["Base", 8], ["Strength modifier", signed(str)], ["Proficiency bonus", signed(pb)]], total: dc,
+    title: "Grapple or Shove save DC", formula: `8 + ${martialDie ? "Strength or Dexterity" : "Strength"} modifier + proficiency bonus`,
+    rows: dcRows, total: dc,
     notes: ["Instead of damage, an unarmed strike can grapple or shove (push 5 ft or knock prone). The target makes a Strength or Dexterity save against this DC."],
   });
-  if (monk > 0) {
-    const die = monk >= 17 ? "1d12" : monk >= 11 ? "1d10" : monk >= 5 ? "1d8" : "1d6";
+  if (martialDie) {
+    const die = martialDie;
     const ab = Math.max(str, dex);
     const label = `${str >= dex ? "Strength" : "Dexterity"} modifier (Martial Arts: higher of Str and Dex)`;
     const fx = attackEffects({ usesStr: str >= dex });
     const hit = ab + pb - d20Penalty() + fx.hit;
     rows.push({ name: "Unarmed strike", hit, dice: fx.dice, dmg: `${die}${signed(ab + fx.dmg).replace("−", "-")} bludgeoning`,
-      notes: [["Martial Arts", "Monks use the Martial Arts die and the higher of Strength and Dexterity for unarmed strikes."]], extra: dcNote, melee: true, unarmed: true, dc,
+      notes: [["Martial Arts", "Monks use the Martial Arts die and the higher of Strength and Dexterity for unarmed strikes."]], extra: dcNote, melee: true, unarmed: true, dc, dcRows,
       about: "A punch, kick or headbutt. Everyone is proficient. It can grapple or shove instead of dealing damage.",
       hitCalc: () => ({ title: "Unarmed strike attack roll", rows: [[label, signed(ab)], ["Proficiency bonus", signed(pb)], ...exhaustionRows(), ...fx.hitRows], total: signed(hit) + fx.dice, notes: [disNote] }),
-      dmgCalc: () => ({ title: "Unarmed strike damage", rows: [[`Martial Arts die (Monk level ${monk})`, die], [label, signed(ab)], ...fx.dmgRows], total: `${die}${signed(ab + fx.dmg)}` }),
+      dmgCalc: () => ({ title: "Unarmed strike damage", rows: [[`Martial Arts die (Monk level ${monkLevel()})`, die], [label, signed(ab)], ...fx.dmgRows], total: `${die}${signed(ab + fx.dmg)}` }),
     });
   } else {
     const fx = attackEffects({ usesStr: true });
     const hit = str + pb - d20Penalty() + fx.hit;
-    rows.push({ name: "Unarmed strike", hit, dice: fx.dice, dmg: `${Math.max(1, 1 + str) + fx.dmg} bludgeoning`, notes: [], extra: dcNote, melee: true, unarmed: true, dc,
+    const strike = Math.max(0, 1 + str + fx.dmg);
+    rows.push({ name: "Unarmed strike", hit, dice: fx.dice, dmg: `${strike} bludgeoning`, notes: [...martialOff], extra: dcNote, melee: true, unarmed: true, dc, dcRows,
       about: "A punch, kick or headbutt. Everyone is proficient. It can grapple or shove instead of dealing damage.",
       hitCalc: () => ({ title: "Unarmed strike attack roll", formula: "Str modifier + proficiency (everyone is proficient)",
         rows: [["Strength modifier", signed(str)], ["Proficiency bonus", signed(pb)], ...exhaustionRows(), ...fx.hitRows], total: signed(hit) + fx.dice, notes: [disNote] }),
-      dmgCalc: () => ({ title: "Unarmed strike damage", formula: "1 + Strength modifier (minimum 1)",
-        rows: [["Base", 1], ["Strength modifier", signed(str)], ...fx.dmgRows], total: Math.max(1, 1 + str) + fx.dmg }),
+      dmgCalc: () => ({ title: "Unarmed strike damage", formula: "1 + Strength modifier (minimum 0)",
+        rows: [["Base", 1], ["Strength modifier", signed(str)], ...fx.dmgRows], total: strike }),
     });
   }
   if (armorDis) rows.at(-1).notes.push(["disadvantage (armor)", "You're wearing armor you aren't trained with: Disadvantage on Strength and Dexterity attack rolls."]);
@@ -3988,8 +4009,7 @@ function renderActions() {
     extra: [a.mastery ? masteryButton(a.mastery) : null, a.notes.length ? h("span", { class: "props" }, noteSpans(a.notes)) : null],
   }));
   const unarmed = attacks.find((a) => a.unarmed);
-  const dcCalc = { title: "Grapple or Shove save DC", formula: "8 + Strength modifier + proficiency bonus",
-    rows: [["Base", 8], ["Strength modifier", signed(abilityMod("str"))], ["Proficiency bonus", signed(pb)]], total: unarmed.dc };
+  const dcCalc = { title: "Grapple or Shove save DC", formula: "8 + ability modifier + proficiency bonus", rows: unarmed.dcRows, total: unarmed.dc };
   attackRowsOut.push(
     actRow({ name: "Grapple", tag: "unarmed strike", tagHelp: "An unarmed strike option.", desc: "Instead of damage, one creature no more than one size larger than you, within reach, makes a Strength or Dexterity save (its choice). On a failure it has the Grappled condition: Speed 0, and you can drag it along at half speed. You need a free hand.",
       roll: `target Str/Dex save, DC ${unarmed.dc}`, rollCalc: dcCalc, effect: "Grappled", effectCalc: "Grappled: the creature's Speed is 0. It can use an action to escape with an Athletics or Acrobatics check against the same DC." }),

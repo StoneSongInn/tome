@@ -20,7 +20,7 @@ Sticky on wide screens; on narrow screens it sits above your turn.
 Everything you can do on a turn, with the roll each needs:
 
 - the turn's limits, including one spell slot per turn, and [active effects](Active-effects.md) and [conditions](Conditions.md);
-- attacks with each equipped weapon, Grapple and Shove. A melee weapon with Thrown gets two rows: melee, and thrown (range, how many you carry, the ranged Disadvantage rules);
+- attacks with each equipped weapon, Grapple and Shove. A melee weapon with Thrown gets two rows: melee, and thrown (range, how many you carry, the ranged Disadvantage rules). Martial Arts counts for a Monk's weapons and unarmed strikes, but not while armor or a Shield is equipped;
 - prepared spells, sorted into action, bonus action and reaction, with attack or save DC, dice and slots left;
 - class, species and feat features, sorted by the action their text names, with their uses;
 - the basic actions and weapon-mastery riders.

@@ -147,3 +147,25 @@ def test_a_barbarian_monk_takes_the_better_unarmored_defense(page, blank, rules_
     page.evaluate("state.wis = 18; recompute()")
     assert page.evaluate("computeAC().calc.formula") == "Unarmored Defense (Monk): 10 + Dex + Wis"
     assert page.inner_text("#ac") == "16"
+
+
+def test_martial_arts_needs_no_armor_and_no_shield(page, blank, rules_data, tmp_path, made):
+    c = made["monk6"]
+    open_char(page, blank, rules_data, tmp_path, c)
+    page.evaluate("state.str = 12; state.dex = 16; recompute()")
+    strength, dexterity = 1, 3
+    rows = "attackRows().map(a => [a.name, a.dmg, a.dc ?? null, a.notes.map(n => n[0])])"
+
+    wear(page, "Spear")
+    melee, thrown, unarmed = page.evaluate(rows)
+    assert melee[1] == f"1d8+{dexterity} piercing"  # its own two-handed die is no better
+    assert thrown[1] == f"1d8+{dexterity} piercing"
+    assert unarmed[1] == f"1d8+{dexterity} bludgeoning"
+    assert unarmed[2] == 8 + dexterity + 3
+    assert ["Martial Arts die (instead of 1d6)", "1d8"] in page.evaluate("attackRows()[0].dmgCalc().rows")
+
+    wear(page, "Spear", "Shield")
+    melee, thrown, unarmed = page.evaluate(rows)
+    assert melee[1].startswith("1d6") and unarmed[1] == f"{1 + strength} bludgeoning"
+    assert unarmed[2] == 8 + strength + 3
+    assert all("no Martial Arts" in r[3] for r in (melee, thrown, unarmed))
