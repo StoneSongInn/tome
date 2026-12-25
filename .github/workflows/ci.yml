@@ -11,6 +11,8 @@ on:
   pull_request:
   push:
     branches: [develop, main]
+  schedule:
+    - cron: "29 5 * * 1" # weekly, so code nobody touches is still tested and scanned
   workflow_dispatch:
 
 permissions:
