@@ -26,11 +26,11 @@ jobs:
   # Includes that a pull request into main comes from develop.
   standards:
     name: standards
-    uses: StoneSongInn/workflows/.github/workflows/standards.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
+    uses: StoneSongInn/workflows/.github/workflows/standards.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
 
   lint:
     name: lint
-    uses: StoneSongInn/workflows/.github/workflows/make.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
     with:
       targets: lint
       node: "24"
@@ -38,7 +38,7 @@ jobs:
 
   unit:
     name: unit tests
-    uses: StoneSongInn/workflows/.github/workflows/make.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
     with:
       targets: test-js build
       node: "24"
@@ -48,7 +48,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: StoneSongInn/workflows/.github/workflows/security.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
+    uses: StoneSongInn/workflows/.github/workflows/security.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
     with:
       codeql: '["javascript-typescript", "actions"]'
       python-requirements: tests/browser/requirements.txt
@@ -57,7 +57,7 @@ jobs:
     name: browser tests
     if: ${{ github.base_ref == 'main' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
     needs: [lint, unit]
-    uses: StoneSongInn/workflows/.github/workflows/make.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
     with:
       targets: ci-browser release
       node: "24"
@@ -68,7 +68,7 @@ jobs:
   wiki:
     name: wiki build
     if: ${{ github.base_ref == 'main' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
-    uses: StoneSongInn/workflows/.github/workflows/make.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
     with:
       targets: wiki
       node: "24"

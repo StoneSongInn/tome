@@ -15,7 +15,7 @@ jobs:
     name: release
     permissions:
       contents: write # creates the release
-    uses: StoneSongInn/workflows/.github/workflows/release.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
+    uses: StoneSongInn/workflows/.github/workflows/release.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
     with:
       title: Tome
       targets: test-js ci-browser release
